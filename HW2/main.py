@@ -65,7 +65,7 @@ plt.title('Response Times Over Time')
 
 plt.tight_layout()
 plt.show()
-plt.savefig('response_times.png')
+# plt.savefig('response_times.png')
 
 # Print statistics
 print(f"\nStatistics:")
