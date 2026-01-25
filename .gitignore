@@ -3,3 +3,9 @@
 .vscode
 .venv
 .env
+*.tfvars
+*.tfstate
+*.tfstate.backup
+*.terraform
+.terraform.lock.hcl
+compiled-main
