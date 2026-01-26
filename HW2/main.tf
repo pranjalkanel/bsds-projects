@@ -10,6 +10,12 @@ variable "ssh_key_name" {
   description = "Name of your existing AWS key pair"
 }
 
+variable "instance_count" {
+  type        = number
+  description = "How many EC2 instances to create"
+  default     = 1
+}
+
 # The provider of your cloud service, in this case it is AWS. 
 provider "aws" {
   region     = "us-east-1" # Which region you are working on
@@ -17,6 +23,7 @@ provider "aws" {
 
 # Your ec2 instance
 resource "aws_instance" "demo-instance" {
+  count                  = var.instance_count
   ami                    = data.aws_ami.al2023.id
   instance_type          = "t3.micro"
   iam_instance_profile   = "LabInstanceProfile"
@@ -24,7 +31,7 @@ resource "aws_instance" "demo-instance" {
   key_name               = var.ssh_key_name
 
   tags = {
-    Name = "gin-albums-instance"
+    Name = "gin-albums-instance-${count.index + 1}"
   }
 }
 
@@ -37,6 +44,13 @@ resource "aws_security_group" "ssh" {
     description = "SSH"
     from_port   = 22
     to_port     = 22
+    protocol    = "tcp"
+    cidr_blocks = [var.ssh_cidr]
+  }
+  ingress{
+    description = "Gin app (8080) from my ip"
+    from_port   = 8080
+    to_port     = 8080
     protocol    = "tcp"
     cidr_blocks = [var.ssh_cidr]
   }
@@ -59,5 +73,5 @@ data "aws_ami" "al2023" {
 }
 
 output "ec2_public_dns" {
-  value = aws_instance.demo-instance.public_dns
+  value = aws_instance.demo-instance[*].public_dns
 }

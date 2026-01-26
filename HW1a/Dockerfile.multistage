@@ -13,7 +13,7 @@ RUN go mod download
 
 COPY *.go ./
 
-RUN CGO_ENABLED=0 GOOS=linux go build -o /docker-gin-albums
+RUN CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o /docker-gin-albums
 
 ##
 ## Deploy the application binary into a lean image
