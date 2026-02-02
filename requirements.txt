@@ -2,4 +2,4 @@ requests
 matplotlib
 numpy
 python-dotenv
-
+locust

@@ -9,3 +9,4 @@
 *.terraform
 .terraform.lock.hcl
 compiled-main
+__pycache__
