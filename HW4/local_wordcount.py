@@ -6,15 +6,18 @@ Usage:
     python local_wordcount.py shakespeare-hamlet.txt
     python local_wordcount.py test_input.txt
 """
+import os
 import re
 import json
 import time
 
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+
 
 def main():
 
-    # filepath = './HW4/test_input.txt'
-    filepath = './HW4/shakespeare-hamlet.txt'
+    # filepath = os.path.join(SCRIPT_DIR, 'test_input.txt')
+    filepath = os.path.join(SCRIPT_DIR, 'shakespeare-hamlet.txt')
 
     # Read file
     t0 = time.time()
@@ -37,7 +40,7 @@ def main():
 
     # Save result
     t0 = time.time()
-    with open("local_counts.json", "w") as f:
+    with open(os.path.join(SCRIPT_DIR, "local_counts.json"), "w") as f:
         json.dump(sorted_counts, f, indent=2)
     t_write = time.time() - t0
 
