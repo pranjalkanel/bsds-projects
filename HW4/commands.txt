@@ -45,10 +45,11 @@ bucket_name = mr-files-pkanel
 key = shakespeare-hamlet.txt
 
 python run_pipeline.py \
-  --bucket mr-files-pkanel --key shakespeare-hamlet.txt \
-  --splitter-url http://100.52.217.164:8080 \
-  --mapper-urls http://52.90.124.250:8080 http://44.220.48.38:8080 http://3.91.160.46:8080 \
-  --reducer-url http://54.144.250.32:8080 
+  --bucket mr-files-pkanel --key shakespeare-hamlet-48.txt \
+  --splitter-url http://54.146.214.230:8080 \
+  --mapper-urls http://35.175.102.40:8080 http://13.222.29.34:8080 http://52.202.138.22:8080 \
+  --reducer-url http://3.95.198.218:8080 \
+  --single-url  http://3.239.75.34:8080
 
 
 ==============================================================
@@ -106,3 +107,54 @@ python run_pipeline.py \
 
   Download result:
     aws s3 cp s3://mr-files-pkanel/output/final_counts.json final_counts.json
+
+
+  Single 
+                         MapReduce       Single
+  -------------------- ------------ ------------
+  Split / Read              1.2608s      0.0638s
+  Map / Count               0.5792s      0.0127s
+  Reduce / Write            0.2277s      0.0562s
+  -------------------- ------------ ------------
+  TOTAL                     2.0678s      0.1327s
+
+
+3x
+                         MapReduce       Single
+  -------------------- ------------ ------------
+  Split / Read              0.4431s      0.0887s
+  Map / Count               0.6927s      0.0373s
+  Reduce / Write            0.3309s      0.1556s
+  -------------------- ------------ ------------
+  TOTAL                     1.4667s      0.2815s
+
+6x
+                         MapReduce       Single
+  -------------------- ------------ ------------
+  Split / Read              0.3184s      0.0785s
+  Map / Count               0.7199s      0.0779s
+  Reduce / Write            0.2467s      0.0744s
+  -------------------- ------------ ------------
+  TOTAL                     1.2850s      0.2307s
+
+16x
+
+                          MapReduce       Single
+  -------------------- ------------ ------------
+  Split / Read              0.6586s      0.0696s
+  Map / Count               0.7902s      0.1518s
+  Reduce / Write            0.2327s      0.0546s
+  -------------------- ------------ ------------
+  TOTAL                     1.6815s      0.2760s
+
+24x
+                          MapReduce       Single
+  -------------------- ------------ ------------
+  Split / Read              0.5535s      0.0765s
+  Map / Count               0.9724s      0.3004s
+  Reduce / Write            0.2753s      0.1097s
+  -------------------- ------------ ------------
+  TOTAL                     1.8012s      0.4867s
+
+
+

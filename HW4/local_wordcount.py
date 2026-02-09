@@ -17,7 +17,7 @@ SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 def main():
 
     # filepath = os.path.join(SCRIPT_DIR, 'test_input.txt')
-    filepath = os.path.join(SCRIPT_DIR, 'shakespeare-hamlet.txt')
+    filepath = os.path.join(SCRIPT_DIR, 'shakespeare-hamlet-1.txt')
 
     # Read file
     t0 = time.time()
