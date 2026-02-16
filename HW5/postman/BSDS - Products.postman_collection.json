@@ -1,0 +1,716 @@
+{
+  "info": {
+    "_postman_id": "ddb0d963-db7d-467a-a553-8fb3e943af7c",
+    "name": "BSDS - Products",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "46133659",
+    "_collection_link": "https://go.postman.co/collection/46133659-ddb0d963-db7d-467a-a553-8fb3e943af7c?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "Get Details",
+      "item": [
+        {
+          "name": "Get Details Success",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{go_url}}/products/:prouctId",
+              "host": [
+                "{{go_url}}"
+              ],
+              "path": [
+                "products",
+                ":prouctId"
+              ],
+              "variable": [
+                {
+                  "key": "prouctId",
+                  "value": "2"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "Get Details Success",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{go_url}}/products/:prouctId",
+                  "host": [
+                    "{{go_url}}"
+                  ],
+                  "path": [
+                    "products",
+                    ":prouctId"
+                  ],
+                  "variable": [
+                    {
+                      "key": "prouctId",
+                      "value": "2"
+                    }
+                  ]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": null,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Date",
+                  "value": "Mon, 16 Feb 2026 07:29:42 GMT"
+                },
+                {
+                  "key": "Content-Length",
+                  "value": "159"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n    \"product_id\": 2,\n    \"sku\": \"ABC-123-XYZ\",\n    \"manufacturer\": \"Acme Corporation\",\n    \"category_id\": 456,\n    \"weight\": 1250,\n    \"some_other_id\": 789\n}"
+            }
+          ]
+        },
+        {
+          "name": "Get Product Not Found",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{go_url}}/products/:prouctId",
+              "host": [
+                "{{go_url}}"
+              ],
+              "path": [
+                "products",
+                ":prouctId"
+              ],
+              "variable": [
+                {
+                  "key": "prouctId",
+                  "value": "11"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "Get Product Not Found",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{go_url}}/products/:prouctId",
+                  "host": [
+                    "{{go_url}}"
+                  ],
+                  "path": [
+                    "products",
+                    ":prouctId"
+                  ],
+                  "variable": [
+                    {
+                      "key": "prouctId",
+                      "value": "11"
+                    }
+                  ]
+                }
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": null,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Date",
+                  "value": "Mon, 16 Feb 2026 07:26:55 GMT"
+                },
+                {
+                  "key": "Content-Length",
+                  "value": "127"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n    \"error\": \"INVALID_INPUT\",\n    \"message\": \"The product with the given ID was not found\",\n    \"details\": \"Product ID: 11\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Get Empty ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{go_url}}/products/:prouctId",
+              "host": [
+                "{{go_url}}"
+              ],
+              "path": [
+                "products",
+                ":prouctId"
+              ],
+              "variable": [
+                {
+                  "key": "prouctId",
+                  "value": ""
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "Get Empty ID",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{go_url}}/products/:prouctId",
+                  "host": [
+                    "{{go_url}}"
+                  ],
+                  "path": [
+                    "products",
+                    ":prouctId"
+                  ],
+                  "variable": [
+                    {
+                      "key": "prouctId",
+                      "value": ""
+                    }
+                  ]
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": null,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Date",
+                  "value": "Mon, 16 Feb 2026 07:26:51 GMT"
+                },
+                {
+                  "key": "Content-Length",
+                  "value": "135"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n    \"error\": \"INVALID_INPUT\",\n    \"message\": \"The provided data is invalid\",\n    \"details\": \"Product ID must be a positive integer\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Get Negative ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{go_url}}/products/:prouctId",
+              "host": [
+                "{{go_url}}"
+              ],
+              "path": [
+                "products",
+                ":prouctId"
+              ],
+              "variable": [
+                {
+                  "key": "prouctId",
+                  "value": "-1"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "Get Negative ID",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{go_url}}/products/:prouctId",
+                  "host": [
+                    "{{go_url}}"
+                  ],
+                  "path": [
+                    "products",
+                    ":prouctId"
+                  ],
+                  "variable": [
+                    {
+                      "key": "prouctId",
+                      "value": "-1"
+                    }
+                  ]
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": null,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Date",
+                  "value": "Mon, 16 Feb 2026 07:26:39 GMT"
+                },
+                {
+                  "key": "Content-Length",
+                  "value": "135"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n    \"error\": \"INVALID_INPUT\",\n    \"message\": \"The provided data is invalid\",\n    \"details\": \"Product ID must be a positive integer\"\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Post Details",
+      "item": [
+        {
+          "name": "Add Product Success",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"product_id\": 1,\n  \"sku\": \"ABC-123-XYZ\",\n  \"manufacturer\": \"Acme Corporation\",\n  \"category_id\": 456,\n  \"weight\": 1250,\n  \"some_other_id\": 789\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{go_url}}/products/:prouctId/details",
+              "host": [
+                "{{go_url}}"
+              ],
+              "path": [
+                "products",
+                ":prouctId",
+                "details"
+              ],
+              "variable": [
+                {
+                  "key": "prouctId",
+                  "value": "1"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "Add Product Success",
+              "originalRequest": {
+                "method": "POST",
+                "header": [],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"product_id\": 1,\n  \"sku\": \"ABC-123-XYZ\",\n  \"manufacturer\": \"Acme Corporation\",\n  \"category_id\": 456,\n  \"weight\": 1250,\n  \"some_other_id\": 789\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{go_url}}/products/:prouctId/details",
+                  "host": [
+                    "{{go_url}}"
+                  ],
+                  "path": [
+                    "products",
+                    ":prouctId",
+                    "details"
+                  ],
+                  "variable": [
+                    {
+                      "key": "prouctId",
+                      "value": "1"
+                    }
+                  ]
+                }
+              },
+              "status": "No Content",
+              "code": 204,
+              "_postman_previewlanguage": null,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Date",
+                  "value": "Mon, 16 Feb 2026 07:29:00 GMT"
+                }
+              ],
+              "cookie": [],
+              "body": null
+            }
+          ]
+        },
+        {
+          "name": "Edit Existing Product",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"product_id\": 1,\n  \"sku\": \"ABC-123-XYZ\",\n  \"manufacturer\": \"Go Corporation\",\n  \"category_id\": 444,\n  \"weight\": 350,\n  \"some_other_id\": 67\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{go_url}}/products/:prouctId/details",
+              "host": [
+                "{{go_url}}"
+              ],
+              "path": [
+                "products",
+                ":prouctId",
+                "details"
+              ],
+              "variable": [
+                {
+                  "key": "prouctId",
+                  "value": "1"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "Edit Existing Product",
+              "originalRequest": {
+                "method": "POST",
+                "header": [],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"product_id\": 1,\n  \"sku\": \"ABC-123-XYZ\",\n  \"manufacturer\": \"Go Corporation\",\n  \"category_id\": 444,\n  \"weight\": 350,\n  \"some_other_id\": 67\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{go_url}}/products/:prouctId/details",
+                  "host": [
+                    "{{go_url}}"
+                  ],
+                  "path": [
+                    "products",
+                    ":prouctId",
+                    "details"
+                  ],
+                  "variable": [
+                    {
+                      "key": "prouctId",
+                      "value": "1"
+                    }
+                  ]
+                }
+              },
+              "status": "No Content",
+              "code": 204,
+              "_postman_previewlanguage": null,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Date",
+                  "value": "Mon, 16 Feb 2026 07:30:13 GMT"
+                }
+              ],
+              "cookie": [],
+              "body": null
+            }
+          ]
+        },
+        {
+          "name": "Edit Product to Existing Id",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"product_id\": 1,\n  \"sku\": \"ABC-123-XYZ\",\n  \"manufacturer\": \"Acme Corporation\",\n  \"category_id\": 456,\n  \"weight\": 1250,\n  \"some_other_id\": 789\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{go_url}}/products/:prouctId/details",
+              "host": [
+                "{{go_url}}"
+              ],
+              "path": [
+                "products",
+                ":prouctId",
+                "details"
+              ],
+              "variable": [
+                {
+                  "key": "prouctId",
+                  "value": "2"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "Edit Product to Existing Id",
+              "originalRequest": {
+                "method": "POST",
+                "header": [],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"product_id\": 1,\n  \"sku\": \"ABC-123-XYZ\",\n  \"manufacturer\": \"Acme Corporation\",\n  \"category_id\": 456,\n  \"weight\": 1250,\n  \"some_other_id\": 789\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{go_url}}/products/:prouctId/details",
+                  "host": [
+                    "{{go_url}}"
+                  ],
+                  "path": [
+                    "products",
+                    ":prouctId",
+                    "details"
+                  ],
+                  "variable": [
+                    {
+                      "key": "prouctId",
+                      "value": "2"
+                    }
+                  ]
+                }
+              },
+              "status": "Internal Server Error",
+              "code": 500,
+              "_postman_previewlanguage": null,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Date",
+                  "value": "Mon, 16 Feb 2026 07:30:16 GMT"
+                },
+                {
+                  "key": "Content-Length",
+                  "value": "162"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n    \"error\": \"INVALID_INPUT\",\n    \"message\": \"The provided data is invalid\",\n    \"details\": \"New product Id already exists, cannot overwrite existing product\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Product Id Negative",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"product_id\": 1,\n  \"sku\": \"ABC-123-XYZ\",\n  \"manufacturer\": \"Acme Corporation\",\n  \"category_id\": 456,\n  \"weight\": 1250,\n  \"some_other_id\": 789\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{go_url}}/products/:prouctId/details",
+              "host": [
+                "{{go_url}}"
+              ],
+              "path": [
+                "products",
+                ":prouctId",
+                "details"
+              ],
+              "variable": [
+                {
+                  "key": "prouctId",
+                  "value": "-1"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "Product Id Negative",
+              "originalRequest": {
+                "method": "POST",
+                "header": [],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"product_id\": 1,\n  \"sku\": \"ABC-123-XYZ\",\n  \"manufacturer\": \"Acme Corporation\",\n  \"category_id\": 456,\n  \"weight\": 1250,\n  \"some_other_id\": 789\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{go_url}}/products/:prouctId/details",
+                  "host": [
+                    "{{go_url}}"
+                  ],
+                  "path": [
+                    "products",
+                    ":prouctId",
+                    "details"
+                  ],
+                  "variable": [
+                    {
+                      "key": "prouctId",
+                      "value": "-1"
+                    }
+                  ]
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": null,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Date",
+                  "value": "Mon, 16 Feb 2026 07:30:19 GMT"
+                },
+                {
+                  "key": "Content-Length",
+                  "value": "135"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n    \"error\": \"INVALID_INPUT\",\n    \"message\": \"The provided data is invalid\",\n    \"details\": \"Product ID must be a positive integer\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Product Id Negative in Body",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"product_id\": -1,\n  \"sku\": \"ABC-123-XYZ\",\n  \"manufacturer\": \"Acme Corporation\",\n  \"category_id\": 456,\n  \"weight\": 1250,\n  \"some_other_id\": 789\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{go_url}}/products/:prouctId/details",
+              "host": [
+                "{{go_url}}"
+              ],
+              "path": [
+                "products",
+                ":prouctId",
+                "details"
+              ],
+              "variable": [
+                {
+                  "key": "prouctId",
+                  "value": "1"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "Product Id Negative in Body",
+              "originalRequest": {
+                "method": "POST",
+                "header": [],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"product_id\": -1,\n  \"sku\": \"ABC-123-XYZ\",\n  \"manufacturer\": \"Acme Corporation\",\n  \"category_id\": 456,\n  \"weight\": 1250,\n  \"some_other_id\": 789\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{go_url}}/products/:prouctId/details",
+                  "host": [
+                    "{{go_url}}"
+                  ],
+                  "path": [
+                    "products",
+                    ":prouctId",
+                    "details"
+                  ],
+                  "variable": [
+                    {
+                      "key": "prouctId",
+                      "value": "1"
+                    }
+                  ]
+                }
+              },
+              "status": "Internal Server Error",
+              "code": 500,
+              "_postman_previewlanguage": null,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                },
+                {
+                  "key": "Date",
+                  "value": "Mon, 16 Feb 2026 07:30:21 GMT"
+                },
+                {
+                  "key": "Content-Length",
+                  "value": "135"
+                }
+              ],
+              "cookie": [],
+              "body": "{\n    \"error\": \"INVALID_INPUT\",\n    \"message\": \"The provided data is invalid\",\n    \"details\": \"Product ID must be a positive integer\"\n}"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

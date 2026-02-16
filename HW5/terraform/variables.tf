@@ -25,6 +25,18 @@ variable "ecs_count" {
   default = 1
 }
 
+variable "ecs_cpu" {
+  type    = string
+  default = "256"
+  description = "Fargate CPU units (256 = 0.25 vCPU)"
+}
+
+variable "ecs_memory" {
+  type    = string
+  default = "512"
+  description = "Fargate memory (MiB)"
+}
+
 # How long to keep logs
 variable "log_retention_days" {
   type    = number

@@ -40,7 +40,7 @@ func getProduct(c *gin.Context) {
 	var productIdStr = c.Param("productId")
 	productId64, err := strconv.ParseInt(productIdStr, 10, 32)
 	if err != nil || productId64 < 0 {
-		c.IndentedJSON(http.StatusInternalServerError,
+		c.IndentedJSON(http.StatusBadRequest,
 			ErrorResponse{
 				Error:   "INVALID_INPUT",
 				Message: "The provided data is invalid",
@@ -68,7 +68,7 @@ func addProductDetails(c *gin.Context) {
 	var productIdStr = c.Param("productId")
 	productId64, err := strconv.ParseInt(productIdStr, 10, 32)
 	if err != nil || productId64 < 0 {
-		c.IndentedJSON(http.StatusInternalServerError,
+		c.IndentedJSON(http.StatusBadRequest,
 			ErrorResponse{
 				Error:   "INVALID_INPUT",
 				Message: "The provided data is invalid",
@@ -80,7 +80,7 @@ func addProductDetails(c *gin.Context) {
 
 	var newProduct Product
 	if err := c.BindJSON(&newProduct); err != nil {
-		c.IndentedJSON(http.StatusInternalServerError,
+		c.IndentedJSON(http.StatusBadRequest,
 			ErrorResponse{
 				Error:   "INVALID_INPUT",
 				Message: "The provided data is invalid",

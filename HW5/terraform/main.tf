@@ -27,6 +27,8 @@ module "ecs" {
   service_name       = var.service_name
   image              = "${module.ecr.repository_url}:latest"
   container_port     = var.container_port
+  cpu                = var.ecs_cpu
+  memory             = var.ecs_memory
   subnet_ids         = module.network.subnet_ids
   security_group_ids = [module.network.security_group_id]
   execution_role_arn = data.aws_iam_role.lab_role.arn
