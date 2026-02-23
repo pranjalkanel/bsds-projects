@@ -1,8 +1,7 @@
-# HW6: Product Search Service — Part 2 Report
+# HW6: Product Search Service — Report
 
 ## Part 2: Identifying Performance Bottlenecks
 
-**Objective:** Deploy a product search service and use load testing to discover its breaking point, and determine whether the system needs more resources rather than better code.
 
 **Infrastructure:** Single ECS Fargate task — 256 CPU units (0.25 vCPU), 512 MB memory. Go service with 100,000 products in memory; each search checks exactly 100 products then stops.
 
@@ -36,7 +35,7 @@
 |--------|--------|
 | **Max CPU utilization** | ~66% |
 | **Requests per second** | ~400–450 (sustained) |
-| **Failures** | Negligible |
+| **Failures** | 0 |
 | **50th percentile response time** | ~45–55 ms |
 | **95th percentile response time** | ~60–90 ms |
 
@@ -124,7 +123,7 @@ Using these metrics, a scaling policy (e.g. scale on average CPU &gt; 70%) would
 
 **Objective:** Deploy the same product search service behind an Application Load Balancer (ALB) with Auto Scaling so it can handle the load that broke Part 2 by scaling out (and in) based on CPU.
 
-**Setup:** ALB with target group (IP, HTTP:8080, health check `/health`, 30s interval, 2 healthy threshold). ECS service with min 2 / max 4 tasks, target 70% average CPU, 300s scale-out/scale-in cooldown. Load tests use the ALB DNS name as host.
+**Setup:** ALB with target group (IP, HTTP:8080, health check `/health`, 30s interval, 2 healthy threshold). ECS service with min 2 / max 4 tasks and CPU-based target tracking. Initial policy used **70% target CPU with 300s cooldowns**; later, an “aggressive” policy used **50% target CPU with 100s cooldowns**. Load tests use the ALB DNS name as host.
 
 ---
 
@@ -189,3 +188,77 @@ Under **500 users**, average CPU **exceeds 70%**. Auto Scaling adds **1 task** (
 **Locust — 500 users, ~1100–1150 RPS; response times stabilize after scaling.**
 
 ![Part 3 — 500 users Locust](./screenshots/part-3-500-users-locust.png)
+
+---
+
+### Policy experiment — 50% target CPU (aggressive scaling)
+
+To test more aggressive scaling, the policy was changed to **50% target CPU** (with **100s cooldowns**). Under the same **500-user** load, the service scaled out further (up to the configured max).
+
+**Scale-out evidence — tasks scale out to 4 at 50% target.**
+
+![Part 3 — 500 users, 50% target scale-out to 4](./screenshots/part-3-500-users-50p-scale-out.png)
+
+**Locust — 500 users, extended duration run.**
+
+![Part 3 — 500 users extended Locust](./screenshots/part-3-500-users-extended-locust.png)
+
+---
+
+### Resilience test — stopping tasks during load
+
+During a load test, **3 tasks were manually stopped**. ECS replaced them and the ALB continued routing traffic to healthy targets, demonstrating resilience to individual task failures.
+
+**Resilience evidence — stopped tasks are re-deployed and targets remain healthy.**
+
+![Part 3 — Resilience: tasks replaced](./screenshots/part-3-ressilience-auto-scaling.png)
+
+---
+
+### Scale-in after traffic stops
+
+After Locust stopped generating traffic, the service **scaled back in to the minimum (2 tasks)** once CPU dropped and the cooldown period elapsed.
+
+**Scale-in evidence — returns to 2 tasks after load ends.**
+
+![Part 3 — Scale-in back to 2 tasks](./screenshots/part-3-500-users-scale-in.png)
+
+---
+
+## Part 3: Remaining Questions (Answers)
+
+### Discovery Questions
+
+**How does the system respond to the load that broke Part II?**
+- With the ALB + Auto Scaling in place, the service stays available under heavy load by **adding tasks** when CPU exceeds the target. This reduces per-task CPU and stabilizes performance compared to the single-task bottleneck in Part II.
+
+**When do new instances get added?**
+- New tasks are added when **average CPU utilization across the ECS service exceeds the target** long enough for the metric evaluation + cooldown behavior to trigger scaling. With the aggressive policy (50% / 100s cooldown), scale-out happens **earlier and more often** than with the 70% / 300s policy.
+
+**How is the load distributed across instances?**
+- The **ALB** forwards requests across all **healthy targets** in the target group. As tasks scale out (e.g., 2 → 3 → 4), the same overall request load is spread across more targets, lowering **per-task CPU**.
+
+**What happens to response times as instances scale?**
+- Response times may briefly fluctuate during scale events (new targets registering and becoming healthy), then generally **improve/stabilize** once additional capacity is added and CPU drops.
+
+### Results (End of Instructions.md)
+
+**1) Explain how the system solved the Part II bottleneck**
+- Part II was **CPU-bound** on a single task. Part III solves it by **horizontally scaling**: adding more ECS tasks so the fixed per-request CPU work is parallelized and CPU utilization per task drops.
+
+**2) Describe the role of each component (ALB, Target Group, Auto Scaling)**
+- **ALB**: Single stable entrypoint (DNS) that distributes traffic across running tasks.
+- **Target Group**: Registers each task by **IP** (Fargate), performs `/health` checks, and routes only to healthy targets.
+- **Auto Scaling**: Adjusts ECS service **desired count** between min/max based on average CPU target tracking.
+
+**3) Compare trade-offs vs vertical scaling**
+- **Horizontal (this approach)**: Better availability and resilience (task loss doesn’t take down the service), scales in smaller increments, but adds more components and operational complexity.
+- **Vertical (bigger CPU on one task)**: Simpler architecture, but limited by single-instance capacity and provides weaker resilience (one task is still a single point of failure).
+
+**4) Predict scaling behavior for different load patterns**
+- **Gradual increase**: tasks scale out incrementally as CPU crosses the target.
+- **Sudden spike**: may see temporary latency/CPU spikes until new tasks start and pass health checks.
+- **Spiky/bursty traffic**: a lower target CPU (50%) and shorter cooldowns (100s) can react faster but may cause **more frequent scale events**.
+
+**5) Show creative stress testing**
+- Tested multiple user levels (50/100/500), ran an **extended** 500-user test, experimented with a **more aggressive scaling policy (50%)**, performed a **resilience test** by stopping tasks during load, and observed **scale-in** back to the minimum after load stopped.

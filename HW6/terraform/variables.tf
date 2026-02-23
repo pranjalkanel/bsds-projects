@@ -35,19 +35,19 @@ variable "ecs_max_instances" {
 
 variable "ecs_autoscale_target_cpu" {
   type        = number
-  default     = 70
+  default     = 50
   description = "Target average CPU % for scaling"
 }
 
 variable "ecs_scale_out_cooldown" {
   type        = number
-  default     = 300
+  default     = 100
   description = "Scale-out cooldown (seconds)"
 }
 
 variable "ecs_scale_in_cooldown" {
   type        = number
-  default     = 300
+  default     = 100
   description = "Scale-in cooldown (seconds)"
 }
 
