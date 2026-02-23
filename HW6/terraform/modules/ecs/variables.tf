@@ -41,7 +41,56 @@ variable "log_group_name" {
 variable "ecs_count" {
   type        = number
   default     = 1
-  description = "Desired Fargate task count"
+  description = "Desired Fargate task count (used as initial/min when autoscaling)"
+}
+
+variable "target_group_arn" {
+  type        = string
+  default     = null
+  description = "ALB target group ARN; if set, service is attached to the load balancer"
+}
+
+variable "container_name" {
+  type        = string
+  default     = null
+  description = "Container name for load balancer target (required if target_group_arn is set)"
+}
+
+# Auto Scaling (Part 3)
+variable "enable_autoscaling" {
+  type        = bool
+  default     = false
+  description = "Enable Application Auto Scaling on the ECS service"
+}
+
+variable "min_capacity" {
+  type        = number
+  default     = 2
+  description = "Minimum number of tasks"
+}
+
+variable "max_capacity" {
+  type        = number
+  default     = 4
+  description = "Maximum number of tasks"
+}
+
+variable "target_cpu_percent" {
+  type        = number
+  default     = 70
+  description = "Target average CPU utilization for scaling"
+}
+
+variable "scale_out_cooldown" {
+  type        = number
+  default     = 300
+  description = "Scale-out cooldown in seconds"
+}
+
+variable "scale_in_cooldown" {
+  type        = number
+  default     = 300
+  description = "Scale-in cooldown in seconds"
 }
 
 variable "region" {
