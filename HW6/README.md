@@ -22,11 +22,11 @@
 
 **Locust — RPS, response times, and user count for 5-user baseline.**
 
-![Baseline Locust — 5 users](HW6/screenshots/part-2-baseline-locust.png)
+![Baseline Locust — 5 users](./screenshots/part-2-baseline-locust.png)
 
 **ECS task health and CPU utilization (baseline).**
 
-![Baseline task health / CPU](HW6/screenshots/part-2-baseline-task-health.png)
+![Baseline task health / CPU](./screenshots/part-2-baseline-task-health.png)
 
 ---
 
@@ -42,11 +42,11 @@
 
 **Locust — Transition from 5 to 20 users; RPS and response times.**
 
-![Load testing — 5 then 20 users](HW6/screenshots/part-2-load-testing-locust.png)
+![Load testing — 5 then 20 users](./screenshots/part-2-load-testing-locust.png)
 
 **ECS task health and CPU utilization (20 users).**
 
-![20 users — task health / CPU](HW6/screenshots/par-2-20-users-task-health.png)
+![20 users — task health / CPU](./screenshots/par-2-20-users-task-health.png)
 
 ---
 
@@ -62,11 +62,11 @@
 
 **Locust — 50-user stress test; RPS and response times.**
 
-![50 users — Locust](HW6/screenshots/part-2-50-users-load-testing-locust.png)
+![50 users — Locust](./screenshots/part-2-50-users-load-testing-locust.png)
 
 **ECS task health and CPU utilization (50 users, near 100% CPU).**
 
-![50 users — task health / CPU](HW6/screenshots/par-2-50-users-task-health.png)
+![50 users — task health / CPU](./screenshots/par-2-50-users-task-health.png)
 
 ---
 
@@ -134,15 +134,15 @@ The service starts with **2 tasks** by default (min capacity). Both register wit
 
 **ECS Tasks tab — 2/2 tasks running.**
 
-![Part 3 — 2 tasks by default](HW6/screenshots/part-3-two-tasks-by-default.png)
+![Part 3 — 2 tasks by default](./screenshots/part-3-two-tasks-by-default.png)
 
 **Target group — 2 total targets, 2 healthy.**
 
-![Part 3 — Target group healthy](HW6/screenshots/part-3-target-group-healthy-default.png)
+![Part 3 — Target group healthy](./screenshots/part-3-target-group-healthy-default.png)
 
 **Target group details — IP, HTTP:8080.**
 
-![Part 3 — Target group config](HW6/screenshots/part-3-target-group-config-default.png)
+![Part 3 — Target group config](./screenshots/part-3-target-group-config-default.png)
 
 ---
 
@@ -152,11 +152,11 @@ Same load test as Part 2 (50 users, minimal wait). Average CPU reaches **~69%** 
 
 **CloudWatch — CPU avg ~69.83%, 2 healthy targets.**
 
-![Part 3 — 50 users target usage](HW6/screenshots/part-3-50-users-target-usage.png)
+![Part 3 — 50 users target usage](./screenshots/part-3-50-users-target-usage.png)
 
 **Locust — 50 users, ~900–950 RPS, 0 failures.**
 
-![Part 3 — 50 users Locust](HW6/screenshots/part-3-50-users-locust.png)
+![Part 3 — 50 users Locust](./screenshots/part-3-50-users-locust.png)
 
 ---
 
@@ -166,11 +166,11 @@ With **100 users** for a longer run, average CPU **does not exceed 70%** (stays 
 
 **CloudWatch — CPU below 70%, 2 healthy targets.**
 
-![Part 3 — 100 users target usage](HW6/screenshots/part-3-100-users-target-usage.png)
+![Part 3 — 100 users target usage](./screenshots/part-3-100-users-target-usage.png)
 
 **Locust — 100 users, ~950–1050 RPS, sustained.**
 
-![Part 3 — 100 users Locust](HW6/screenshots/part-3-100-users-locust.png)
+![Part 3 — 100 users Locust](./screenshots/part-3-100-users-locust.png)
 
 ---
 
@@ -180,12 +180,12 @@ Under **500 users**, average CPU **exceeds 70%**. Auto Scaling adds **1 task** (
 
 **ECS — 3 tasks running after scale-out.**
 
-![Part 3 — Scale out to 3 tasks](HW6/screenshots/part-3-scale-out-3-tasks.png)
+![Part 3 — Scale out to 3 tasks](./screenshots/part-3-scale-out-3-tasks.png)
 
 **CloudWatch — CPU peaks >70%, then drops to ~60% after scale-out.**
 
-![Part 3 — 500 users target usage](HW6/screenshots/part-3-500-users-target-usage.png)
+![Part 3 — 500 users target usage](./screenshots/part-3-500-users-target-usage.png)
 
 **Locust — 500 users, ~1100–1150 RPS; response times stabilize after scaling.**
 
-![Part 3 — 500 users Locust](HW6/screenshots/part-3-500-users-locust.png)
+![Part 3 — 500 users Locust](./screenshots/part-3-500-users-locust.png)
