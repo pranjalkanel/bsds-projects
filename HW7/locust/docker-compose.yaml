@@ -1,0 +1,28 @@
+version: '3'
+
+# Standalone Locust stack for HW7.
+# Configure via environment:
+#   LOCUST_FILE  - which locust file to run (default: locust_search_pricing.py)
+#   LOCUST_HOST  - target host, e.g. http://localhost:8080 or http://<ALB_DNS>
+
+services:
+  master:
+    image: locustio/locust
+    ports:
+      - "8089:8089"
+    volumes:
+      - ./:/mnt/locust
+    command: >
+      -f /mnt/locust/${LOCUST_FILE:-locust_search_pricing.py}
+      --master
+      -H ${LOCUST_HOST:-http://localhost:8080}
+
+  worker:
+    image: locustio/locust
+    volumes:
+      - ./:/mnt/locust
+    command: >
+      -f /mnt/locust/${LOCUST_FILE:-locust_search_pricing.py}
+      --worker
+      --master-host master
+

@@ -1,0 +1,41 @@
+version: '3.8'
+
+services:
+  search-service:
+    build:
+      context: ./src/search
+      dockerfile: Dockerfile
+    ports:
+      - "8080:8080"
+    environment:
+      - PRICING_BASE_URL=http://pricing-service:8081
+      - USE_CIRCUIT_BREAKER=${USE_CIRCUIT_BREAKER:-false}
+    depends_on:
+      - pricing-service
+
+  pricing-service:
+    build:
+      context: ./src/pricing
+      dockerfile: Dockerfile
+    ports:
+      - "8081:8081"
+    environment:
+      - PRICING_MODE=${PRICING_MODE:-normal}
+
+  locust-master:
+    image: locustio/locust
+    ports:
+      - "8089:8089"
+    volumes:
+      - ./locust:/mnt/locust
+    command: -f /mnt/locust/locust_search_pricing.py --master -H http://search-service:8080
+    depends_on:
+      - search-service
+
+  locust-worker:
+    image: locustio/locust
+    volumes:
+      - ./locust:/mnt/locust
+    command: -f /mnt/locust/locust_search_pricing.py --worker --master-host locust-master
+    depends_on:
+      - locust-master
