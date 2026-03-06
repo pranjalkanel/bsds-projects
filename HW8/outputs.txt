@@ -1,0 +1,63 @@
+alb_dns_name = "hummingbird-production-alb-1177812201.us-east-1.elb.amazonaws.com"
+dynamodb_table_name = "hummingbird-app-table"
+ecr_repository_url = "760725376172.dkr.ecr.us-east-1.amazonaws.com/hummingbird-production-api"
+ecs_cluster_name = "humming-bird-cluster"
+media_events_queue_url = "https://sqs.us-east-1.amazonaws.com/760725376172/hummingbird-production-media-events"
+s3_bucket_name = "hummingbird-production-760725376172-1"
+sns_topic_arn = "arn:aws:sns:us-east-1:760725376172:hummingbird-production-media-management-topic"
+
+
+
+
+aws ecr get-login-password --region us-east-1 | docker login --username AWS --password-stdin 760725376172.dkr.ecr.us-east-1.amazonaws.com
+
+aws ecr describe-repositories --region us-east-1 --repository-names hummingbird-production-api
+aws ecr create-repository --region us-east-1 --repository-name hummingbird-production-api
+
+
+docker build -t hummingbird-api .
+
+docker tag hummingbird-api:latest 760725376172.dkr.ecr.us-east-1.amazonaws.com/hummingbird-production-api:latest
+
+docker push 760725376172.dkr.ecr.us-east-1.amazonaws.com/hummingbird-production-api:latest
+
+
+OR 
+
+docker buildx build \
+  --platform linux/amd64 \
+  -t 760725376172.dkr.ecr.us-east-1.amazonaws.com/hummingbird-production-api:latest \
+  --push \
+  .
+
+
+
+# health
+curl http://hummingbird-production-alb-1177812201.us-east-1.elb.amazonaws.com/health
+
+# upload (example)
+curl -X POST "http://hummingbird-production-alb-1177812201.us-east-1.elb.amazonaws.com/v1/media/upload?width=500" \
+  -F "file=@/Users/pranjalkanel/Pictures/sample.jpg"
+
+# status
+curl http://hummingbird-production-alb-1177812201.us-east-1.elb.amazonaws.com//v1/media/sample/status
+
+# download (when COMPLETE)
+curl -i http://hummingbird-production-alb-1177812201.us-east-1.elb.amazonaws.com//v1/media/f3d6105c-12ae-4821-a3c7-bfbb96f358fe/download
+
+
+#BUG 2
+curl -X POST "http://hummingbird-production-alb-1177812201.us-east-1.elb.amazonaws.com/v1/media/upload?width=800" \
+  -F "file=@/Users/pranjalkanel/Pictures/sample.jpg"
+
+-- f3d6105c-12ae-4821-a3c7-bfbb96f358fe
+
+curl http://hummingbird-production-alb-1177812201.us-east-1.elb.amazonaws.com/v1/media/f3d6105c-12ae-4821-a3c7-bfbb96f358fe
+
+#BUG 3
+curl -i http://hummingbird-production-alb-1177812201.us-east-1.elb.amazonaws.com/v1/media/f3d6105c-12ae-4821-a3c7-bfbb96f358fe/download
+
+#BUG 4
+curl -X PUT "http://hummingbird-production-alb-1177812201.us-east-1.elb.amazonaws.com/v1/media/f3d6105c-12ae-4821-a3c7-bfbb96f358fe/resize?width=500"
+curl http://hummingbird-production-alb-1177812201.us-east-1.elb.amazonaws.com/v1/media/f3d6105c-12ae-4821-a3c7-bfbb96f358fe/status
+curl -i http://hummingbird-production-alb-1177812201.us-east-1.elb.amazonaws.com/v1/media/f3d6105c-12ae-4821-a3c7-bfbb96f358fe/download
