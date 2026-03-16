@@ -109,3 +109,12 @@ variable "memory" {
   default     = "512"
   description = "Memory (MiB)"
 }
+
+variable "environment" {
+  type = list(object({
+    name  = string
+    value = string
+  }))
+  default     = []
+  description = "Environment variables passed to the container"
+}

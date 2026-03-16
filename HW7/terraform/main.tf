@@ -62,6 +62,62 @@ module "ecs" {
   target_cpu_percent = var.ecs_autoscale_target_cpu
   scale_out_cooldown = var.ecs_scale_out_cooldown
   scale_in_cooldown  = var.ecs_scale_in_cooldown
+
+  depends_on = [docker_registry_image.app]
+}
+
+resource "aws_ecs_task_definition" "order_processor" {
+  family                   = "${var.service_name}-processor-task"
+  network_mode             = "awsvpc"
+  requires_compatibilities = ["FARGATE"]
+  cpu                      = var.ecs_cpu
+  memory                   = var.ecs_memory
+  execution_role_arn       = data.aws_iam_role.lab_role.arn
+  task_role_arn            = data.aws_iam_role.lab_role.arn
+
+  container_definitions = jsonencode([{
+    name      = "${var.service_name}-processor-container"
+    image     = "${module.ecr.repository_url}:latest"
+    essential = true
+    environment = [
+      {
+        name  = "MODE"
+        value = "worker-sqs"
+      },
+      {
+        name  = "SQS_QUEUE_URL"
+        value = aws_sqs_queue.order_queue.url
+      },
+      {
+        name  = "PAYMENT_WORKERS"
+        value = tostring(var.worker_payment_workers)
+      }
+    ]
+    logConfiguration = {
+      logDriver = "awslogs"
+      options = {
+        "awslogs-group"         = module.logging.log_group_name
+        "awslogs-region"        = var.aws_region
+        "awslogs-stream-prefix" = "ecs-worker"
+      }
+    }
+  }])
+}
+
+resource "aws_ecs_service" "order_processor" {
+  name            = "${var.service_name}-processor"
+  cluster         = module.ecs.cluster_name
+  task_definition = aws_ecs_task_definition.order_processor.arn
+  desired_count   = var.worker_desired_count
+  launch_type     = "FARGATE"
+
+  network_configuration {
+    subnets          = module.network.subnet_ids
+    security_groups  = [module.network.security_group_id]
+    assign_public_ip = true
+  }
+
+  depends_on = [docker_registry_image.app]
 }
 
 resource "docker_image" "app" {

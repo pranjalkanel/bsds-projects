@@ -15,9 +15,10 @@ resource "aws_ecs_task_definition" "this" {
   task_role_arn      = var.task_role_arn
 
   container_definitions = jsonencode([{
-    name      = "${var.service_name}-container"
-    image     = var.image
-    essential = true
+    name        = "${var.service_name}-container"
+    image       = var.image
+    essential   = true
+    environment = var.environment
 
     portMappings = [{
       containerPort = var.container_port
@@ -46,8 +47,8 @@ resource "aws_ecs_service" "this" {
     for_each = var.target_group_arn != null ? [1] : []
     content {
       target_group_arn = var.target_group_arn
-      container_name  = var.container_name
-      container_port  = var.container_port
+      container_name   = var.container_name
+      container_port   = var.container_port
     }
   }
 

@@ -23,8 +23,8 @@ variable "container_port" {
 # Part 3: horizontal scaling (ALB + Auto Scaling)
 variable "ecs_min_instances" {
   type        = number
-  default     = 2
-  description = "Minimum ECS tasks (Part 3: start with capacity for baseline test)"
+  default     = 1
+  description = "Minimum ECS tasks for the API service"
 }
 
 variable "ecs_max_instances" {
@@ -71,15 +71,33 @@ variable "alb_healthy_threshold" {
 }
 
 variable "ecs_cpu" {
-  type    = string
-  default = "256"
+  type        = string
+  default     = "256"
   description = "Fargate CPU units (256 = 0.25 vCPU)"
 }
 
 variable "ecs_memory" {
-  type    = string
-  default = "512"
+  type        = string
+  default     = "512"
   description = "Fargate memory (MiB)"
+}
+
+variable "worker_desired_count" {
+  type        = number
+  default     = 1
+  description = "Desired number of ECS tasks for the SQS polling processor"
+}
+
+variable "worker_payment_workers" {
+  type        = number
+  default     = 1
+  description = "PAYMENT_WORKERS for the SQS polling processor"
+}
+
+variable "enable_lambda_processor" {
+  type        = bool
+  default     = false
+  description = "Enable Part III Lambda processor resources"
 }
 
 # How long to keep logs

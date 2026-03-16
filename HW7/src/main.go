@@ -3,6 +3,8 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"errors"
+	"fmt"
 	"log"
 	"net/http"
 	"os"
@@ -12,6 +14,7 @@ import (
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/service/sns"
+	"github.com/aws/aws-sdk-go-v2/service/sts"
 	"github.com/gin-gonic/gin"
 )
 
@@ -37,7 +40,10 @@ type ErrorResponse struct {
 
 const (
 	defaultListenAddr     = ":8080"
-	defaultPaymentWorkers = 5
+	defaultPaymentWorkers = 1
+	defaultSNSTopicName   = "order-processing-events"
+	modeAPI               = "api"
+	modeWorkerSQS         = "worker-sqs"
 )
 
 // paymentSemaphore is a buffered channel that simulates a slow payment processor.
@@ -51,6 +57,29 @@ func main() {
 	log.SetFlags(log.Ldate | log.Ltime | log.Lmicroseconds)
 
 	setupPaymentLimiter()
+	mode := getenv("MODE", modeAPI)
+
+	switch mode {
+	case modeWorkerSQS:
+		startWorkerMode()
+	default:
+		startAPIMode()
+	}
+}
+
+func startWorkerMode() {
+	queueURL := os.Getenv("SQS_QUEUE_URL")
+	if queueURL == "" {
+		log.Fatal("MODE=worker-sqs requires SQS_QUEUE_URL")
+	}
+
+	log.Printf("starting sqs worker mode queue_url=%s", queueURL)
+	if err := startSQSProcessor(context.Background(), queueURL); err != nil && !errors.Is(err, context.Canceled) {
+		log.Fatalf("sqs worker failed: %v", err)
+	}
+}
+
+func startAPIMode() {
 	setupAWS()
 
 	router := gin.Default()
@@ -77,19 +106,46 @@ func setupPaymentLimiter() {
 }
 
 func setupAWS() {
+	cfg, err := config.LoadDefaultConfig(context.Background())
+	if err != nil {
+		log.Printf("warning: failed to load AWS config: %v", err)
+		return
+	}
+
+	snsClient = sns.NewFromConfig(cfg)
+
 	topicArn := os.Getenv("SNS_TOPIC_ARN")
 	if topicArn == "" {
-		log.Println("warning: SNS_TOPIC_ARN not set, async orders will be accepted but not published")
-	} else {
-		cfg, err := config.LoadDefaultConfig(context.Background())
-		if err != nil {
-			log.Printf("warning: failed to load AWS config: %v", err)
-		} else {
-			snsClient = sns.NewFromConfig(cfg)
-			snsTopicArn = topicArn
-			log.Printf("sns client initialized topic_arn=%s", snsTopicArn)
+		topicName := getenv("SNS_TOPIC_NAME", defaultSNSTopicName)
+		resolvedArn, resolveErr := resolveTopicARN(context.Background(), cfg, topicName)
+		if resolveErr != nil {
+			log.Printf("warning: failed to resolve topic arn for %q: %v", topicName, resolveErr)
+			log.Println("warning: async orders will be accepted but not published")
+			return
 		}
+		topicArn = resolvedArn
 	}
+
+	snsTopicArn = topicArn
+	log.Printf("sns client initialized topic_arn=%s", snsTopicArn)
+}
+
+func resolveTopicARN(ctx context.Context, cfg aws.Config, topicName string) (string, error) {
+	client := sts.NewFromConfig(cfg)
+	out, err := client.GetCallerIdentity(ctx, &sts.GetCallerIdentityInput{})
+	if err != nil {
+		return "", err
+	}
+	if out.Account == nil || *out.Account == "" {
+		return "", errors.New("missing account id from sts get-caller-identity")
+	}
+
+	region := cfg.Region
+	if region == "" {
+		region = getenv("AWS_REGION", getenv("AWS_DEFAULT_REGION", "us-east-1"))
+	}
+
+	return fmt.Sprintf("arn:aws:sns:%s:%s:%s", region, *out.Account, topicName), nil
 }
 
 func healthHandler(c *gin.Context) {
@@ -224,4 +280,3 @@ func getenv(key, def string) string {
 	}
 	return def
 }
-

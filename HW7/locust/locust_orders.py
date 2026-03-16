@@ -1,3 +1,12 @@
+"""
+Order load test: sync (POST /orders/sync) and async (POST /orders/async).
+
+Run: docker compose up
+Open http://localhost:8089
+
+To test SYNC only or ASYNC only: use the "Edit" / class-picker in the UI to
+select only SyncOrderUser or only AsyncOrderUser and set the other weight to 0.
+"""
 from locust import HttpUser, task, between
 import random
 import uuid
