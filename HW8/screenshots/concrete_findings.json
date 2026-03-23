@@ -1,0 +1,132 @@
+{
+  "generated_at": "2026-03-23T01:11:08.539261Z",
+  "strict_150_test": {
+    "source_file": "HW8/dynamodb_test_results.json",
+    "total_operations": 150,
+    "operation_counts": {
+      "create_cart": 50,
+      "add_items": 50,
+      "get_cart": 50
+    },
+    "success_count": 150,
+    "avg_ms": 40.599,
+    "p50_ms": 39.582,
+    "p95_ms": 51.678,
+    "p99_ms": 59.855,
+    "by_operation_avg_ms": {
+      "create_cart": 42.575,
+      "add_items": 41.236,
+      "get_cart": 37.985
+    },
+    "is_exact_150_spec": true
+  },
+  "expected_scenarios": {
+    "source_file": "HW8/dynamodb_expected_scenarios_results.json",
+    "create_then_immediate_get": {
+      "read_miss_count": 0,
+      "read_miss_rate": 0.0,
+      "p95_ms": 56.746
+    },
+    "add_then_immediate_get": {
+      "verification_mismatch_count": 0,
+      "verification_mismatch_rate": 0.0,
+      "p95_ms": 56.602
+    },
+    "rapid_updates_same_cart": {
+      "updates_requested": 200,
+      "observed_item_count_after_updates": 200,
+      "p95_ms": 1049.064
+    },
+    "concurrent_shopping_sessions": {
+      "concurrent_users": 100,
+      "p95_ms": 982.418
+    }
+  },
+  "cloudwatch": {
+    "window_utc": {
+      "start": "2026-03-23T01:10:00Z",
+      "end": "2026-03-23T01:13:00Z"
+    },
+    "dynamodb_table": "hw8-shopping-carts",
+    "ecs": {
+      "cluster": "CS6650L2-hw8-cart-service-cluster",
+      "service": "CS6650L2-hw8-cart-service"
+    },
+    "dynamodb_metrics": {
+      "ConsumedReadCapacityUnits": {
+        "datapoints": 3,
+        "sum_total": 175.5,
+        "avg_mean": 0.33136,
+        "max_peak": 0.5
+      },
+      "ConsumedWriteCapacityUnits": {
+        "datapoints": 3,
+        "sum_total": 901.0,
+        "avg_mean": 0.736338,
+        "max_peak": 2.0
+      },
+      "ThrottledRequests": {
+        "datapoints": 0,
+        "sum_total": 0.0,
+        "avg_mean": 0.0,
+        "max_peak": 0.0
+      },
+      "SystemErrors": {
+        "datapoints": 0,
+        "sum_total": 0.0,
+        "avg_mean": 0.0,
+        "max_peak": 0.0
+      },
+      "UserErrors": {
+        "datapoints": 0,
+        "sum_total": 0.0,
+        "avg_mean": 0.0,
+        "max_peak": 0.0
+      },
+      "ConditionalCheckFailedRequests": {
+        "datapoints": 0,
+        "sum_total": 0.0,
+        "avg_mean": 0.0,
+        "max_peak": 0.0
+      }
+    },
+    "dynamodb_latency": {
+      "PutItem": {
+        "datapoints": 2,
+        "avg_mean_ms": 6.373924,
+        "p95_mean_ms": 14.3029,
+        "max_peak_ms": 36.234437
+      },
+      "GetItem": {
+        "datapoints": 2,
+        "avg_mean_ms": 5.397761,
+        "p95_mean_ms": 12.538562,
+        "max_peak_ms": 50.468
+      },
+      "UpdateItem": {
+        "datapoints": 2,
+        "avg_mean_ms": 7.595336,
+        "p95_mean_ms": 15.441063,
+        "max_peak_ms": 29.446237
+      }
+    },
+    "ecs_utilization": {
+      "CPUUtilization": {
+        "datapoints": 3,
+        "avg_percent": 1.074858,
+        "max_percent": 9.414463
+      },
+      "MemoryUtilization": {
+        "datapoints": 3,
+        "avg_percent": 3.190104,
+        "max_percent": 4.296875
+      }
+    }
+  },
+  "screenshots": [
+    "HW8/screenshots/cloudwatch_ecs_cpu_memory.png",
+    "HW8/screenshots/cloudwatch_ddb_latency.png",
+    "HW8/screenshots/cloudwatch_ddb_capacity.png",
+    "HW8/screenshots/cloudwatch_ddb_errors.png"
+  ]
+}

@@ -1,0 +1,181 @@
+{
+  "generated_at": "2026-03-23T01:11:08.539261Z",
+  "base_url": "http://CS6650L2-hw8-cart-service-alb-1935446617.us-east-1.elb.amazonaws.com",
+  "config": {
+    "timeout": 10.0,
+    "consistency_trials": 100,
+    "same_cart_updates": 200,
+    "concurrent_users": 100,
+    "workers": 100
+  },
+  "scenarios": {
+    "create_then_immediate_get": {
+      "scenario": "create_then_immediate_get",
+      "trials": 100,
+      "read_miss_count": 0,
+      "read_miss_rate": 0.0,
+      "summary": {
+        "total_requests": 200,
+        "success_count": 200,
+        "success_rate": 100.0,
+        "avg_ms": 41.649,
+        "p50_ms": 39.075,
+        "p95_ms": 56.746,
+        "p99_ms": 65.412,
+        "by_operation": {
+          "create_cart": {
+            "count": 100,
+            "success_count": 100,
+            "success_rate": 100.0,
+            "avg_ms": 44.343,
+            "p50_ms": 42.59,
+            "p95_ms": 56.776,
+            "p99_ms": 66.007
+          },
+          "get_cart": {
+            "count": 100,
+            "success_count": 100,
+            "success_rate": 100.0,
+            "avg_ms": 38.955,
+            "p50_ms": 37.39,
+            "p95_ms": 56.433,
+            "p99_ms": 63.97
+          }
+        }
+      }
+    },
+    "add_then_immediate_get": {
+      "scenario": "add_then_immediate_get",
+      "trials": 100,
+      "verification_mismatch_count": 0,
+      "verification_mismatch_rate": 0.0,
+      "summary": {
+        "total_requests": 300,
+        "success_count": 300,
+        "success_rate": 100.0,
+        "avg_ms": 43.741,
+        "p50_ms": 41.963,
+        "p95_ms": 56.602,
+        "p99_ms": 76.935,
+        "by_operation": {
+          "create_cart": {
+            "count": 100,
+            "success_count": 100,
+            "success_rate": 100.0,
+            "avg_ms": 44.892,
+            "p50_ms": 42.642,
+            "p95_ms": 61.255,
+            "p99_ms": 83.609
+          },
+          "add_items": {
+            "count": 100,
+            "success_count": 100,
+            "success_rate": 100.0,
+            "avg_ms": 44.784,
+            "p50_ms": 43.216,
+            "p95_ms": 55.933,
+            "p99_ms": 65.209
+          },
+          "get_cart": {
+            "count": 100,
+            "success_count": 100,
+            "success_rate": 100.0,
+            "avg_ms": 41.549,
+            "p50_ms": 39.653,
+            "p95_ms": 51.545,
+            "p99_ms": 60.519
+          }
+        }
+      }
+    },
+    "rapid_updates_same_cart": {
+      "scenario": "rapid_updates_same_cart",
+      "cart_id": 1468395841,
+      "updates_requested": 200,
+      "workers": 100,
+      "observed_item_count_after_updates": 200,
+      "summary": {
+        "total_requests": 202,
+        "success_count": 202,
+        "success_rate": 100.0,
+        "avg_ms": 598.428,
+        "p50_ms": 607.924,
+        "p95_ms": 1049.064,
+        "p99_ms": 1134.987,
+        "by_operation": {
+          "create_cart": {
+            "count": 1,
+            "success_count": 1,
+            "success_rate": 100.0,
+            "avg_ms": 78.265,
+            "p50_ms": 78.265,
+            "p95_ms": 78.265,
+            "p99_ms": 78.265
+          },
+          "add_items": {
+            "count": 200,
+            "success_count": 200,
+            "success_rate": 100.0,
+            "avg_ms": 603.25,
+            "p50_ms": 609.332,
+            "p95_ms": 1051.357,
+            "p99_ms": 1135.55
+          },
+          "get_cart": {
+            "count": 1,
+            "success_count": 1,
+            "success_rate": 100.0,
+            "avg_ms": 154.113,
+            "p50_ms": 154.113,
+            "p95_ms": 154.113,
+            "p99_ms": 154.113
+          }
+        }
+      }
+    },
+    "concurrent_shopping_sessions": {
+      "scenario": "concurrent_shopping_sessions",
+      "concurrent_users": 100,
+      "worker_threads": 100,
+      "summary": {
+        "total_requests": 300,
+        "success_count": 300,
+        "success_rate": 100.0,
+        "avg_ms": 460.352,
+        "p50_ms": 347.827,
+        "p95_ms": 982.418,
+        "p99_ms": 1097.218,
+        "by_operation": {
+          "create_cart": {
+            "count": 100,
+            "success_count": 100,
+            "success_rate": 100.0,
+            "avg_ms": 532.882,
+            "p50_ms": 398.295,
+            "p95_ms": 1094.295,
+            "p99_ms": 1180.416
+          },
+          "add_items": {
+            "count": 100,
+            "success_count": 100,
+            "success_rate": 100.0,
+            "avg_ms": 516.055,
+            "p50_ms": 412.092,
+            "p95_ms": 906.864,
+            "p99_ms": 1015.078
+          },
+          "get_cart": {
+            "count": 100,
+            "success_count": 100,
+            "success_rate": 100.0,
+            "avg_ms": 332.119,
+            "p50_ms": 299.498,
+            "p95_ms": 605.157,
+            "p99_ms": 708.55
+          }
+        }
+      }
+    }
+  },
+  "total_elapsed_seconds": 24.943
+}
