@@ -1,0 +1,34 @@
+version: "3"
+
+# Usage:
+#   WRITE_WEIGHT=10 READ_WEIGHT=90 docker compose up
+#   Open http://localhost:8089
+
+services:
+  master:
+    image: locustio/locust
+    ports:
+      - "8089:8089"
+    volumes:
+      - ./:/mnt/locust
+    environment:
+      LEADER_URL: "${LEADER_URL:-http://host.docker.internal:8080}"
+      FOLLOWER_URLS: "${FOLLOWER_URLS:-http://host.docker.internal:8081,http://host.docker.internal:8082,http://host.docker.internal:8083,http://host.docker.internal:8084}"
+      MODE: "${MODE:-leader-follower}"
+      WRITE_WEIGHT: "${WRITE_WEIGHT:-50}"
+      READ_WEIGHT: "${READ_WEIGHT:-50}"
+      NUM_KEYS: "${NUM_KEYS:-20}"
+    command: -f /mnt/locust/locust_kv.py --master -H ${LEADER_URL:-http://host.docker.internal:8080}
+
+  worker:
+    image: locustio/locust
+    volumes:
+      - ./:/mnt/locust
+    environment:
+      LEADER_URL: "${LEADER_URL:-http://host.docker.internal:8080}"
+      FOLLOWER_URLS: "${FOLLOWER_URLS:-http://host.docker.internal:8081,http://host.docker.internal:8082,http://host.docker.internal:8083,http://host.docker.internal:8084}"
+      MODE: "${MODE:-leader-follower}"
+      WRITE_WEIGHT: "${WRITE_WEIGHT:-50}"
+      READ_WEIGHT: "${READ_WEIGHT:-50}"
+      NUM_KEYS: "${NUM_KEYS:-20}"
+    command: -f /mnt/locust/locust_kv.py --worker --master-host master

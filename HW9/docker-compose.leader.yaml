@@ -1,0 +1,65 @@
+version: "3.8"
+
+# Leader-Follower cluster (N=5): 1 leader + 4 followers.
+# Override W and R via environment:  W=3 R=3 docker compose -f docker-compose.leader.yaml up --build
+
+services:
+  leader:
+    build: ./src
+    environment:
+      MODE: leader
+      NODE_ID: leader
+      PEERS: "http://follower1:8080,http://follower2:8080,http://follower3:8080,http://follower4:8080"
+      W: "${W:-5}"
+      R: "${R:-1}"
+      PORT: "8080"
+    ports:
+      - "8080:8080"
+
+  follower1:
+    build: ./src
+    environment:
+      MODE: follower
+      NODE_ID: follower1
+      PEERS: "http://leader:8080,http://follower2:8080,http://follower3:8080,http://follower4:8080"
+      W: "${W:-5}"
+      R: "${R:-1}"
+      PORT: "8080"
+    ports:
+      - "8081:8080"
+
+  follower2:
+    build: ./src
+    environment:
+      MODE: follower
+      NODE_ID: follower2
+      PEERS: "http://leader:8080,http://follower1:8080,http://follower3:8080,http://follower4:8080"
+      W: "${W:-5}"
+      R: "${R:-1}"
+      PORT: "8080"
+    ports:
+      - "8082:8080"
+
+  follower3:
+    build: ./src
+    environment:
+      MODE: follower
+      NODE_ID: follower3
+      PEERS: "http://leader:8080,http://follower1:8080,http://follower2:8080,http://follower4:8080"
+      W: "${W:-5}"
+      R: "${R:-1}"
+      PORT: "8080"
+    ports:
+      - "8083:8080"
+
+  follower4:
+    build: ./src
+    environment:
+      MODE: follower
+      NODE_ID: follower4
+      PEERS: "http://leader:8080,http://follower1:8080,http://follower2:8080,http://follower3:8080"
+      W: "${W:-5}"
+      R: "${R:-1}"
+      PORT: "8080"
+    ports:
+      - "8084:8080"
