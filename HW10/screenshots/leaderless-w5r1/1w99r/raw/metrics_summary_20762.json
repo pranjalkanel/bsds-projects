@@ -1,0 +1,9 @@
+{
+  "stale_reads": 0,
+  "write_weight": 1,
+  "read_weight": 99,
+  "mode": "leaderless",
+  "num_keys": 20,
+  "metrics_csv": "/Users/pranjalkanel/Northeastern/2026Spring/CS6650_Scalable_Distributed_Systems/projects/HW10/locust/results/leaderless-w5r1_1w99r/metrics_20762.csv",
+  "worker_tag": "20762"
+}

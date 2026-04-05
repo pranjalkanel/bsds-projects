@@ -33,6 +33,8 @@ func (n *Node) setupRouter() *gin.Engine {
 			"status":  "OK",
 			"node_id": n.config.NodeID,
 			"mode":    n.config.Mode,
+			"w":       n.config.W,
+			"r":       n.config.R,
 		})
 	})
 

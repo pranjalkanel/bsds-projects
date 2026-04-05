@@ -3,6 +3,11 @@ output "alb_dns_name" {
   value       = aws_lb.this.dns_name
 }
 
+output "peer_nlb_dns_name" {
+  description = "Internal NLB DNS used in PEERS for node-to-node replication (not for browser clients)"
+  value       = aws_lb.peer.dns_name
+}
+
 output "ecs_cluster_name" {
   value = aws_ecs_cluster.this.name
 }

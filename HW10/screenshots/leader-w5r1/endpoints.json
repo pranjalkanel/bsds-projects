@@ -1,0 +1,10 @@
+{
+  "alb_dns": "CS6650L2-hw10-kv-alb-52142164.us-east-1.elb.amazonaws.com",
+  "node_urls": {
+    "leader": "http://3.209.10.145:8080",
+    "follower1": "http://54.157.51.145:8080",
+    "follower2": "http://3.89.108.177:8080",
+    "follower3": "http://50.17.30.142:8080",
+    "follower4": "http://3.84.148.154:8080"
+  }
+}

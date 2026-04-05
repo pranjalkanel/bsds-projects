@@ -1,0 +1,5 @@
+config,deployment_mode,w,r,write_pct,read_pct,alb_dns,users,spawn_rate,run_time_seconds,num_keys,total_requests,successful_reads,successful_writes,stale_reads,stale_read_rate_pct,read_p50_ms,read_p95_ms,read_p99_ms,write_p50_ms,write_p95_ms,write_p99_ms,interval_p50_ms,interval_p95_ms,interval_p99_ms
+leader-w3r3,leader-follower,3,3,1,99,CS6650L2-hw10-kv-alb-1458695010.us-east-1.elb.amazonaws.com,20,5,60,20,560,15,0,0,0.0,108.052,2312.147,2408.337,,,,,,
+leader-w3r3,leader-follower,3,3,10,90,CS6650L2-hw10-kv-alb-1458695010.us-east-1.elb.amazonaws.com,20,5,60,20,5274,4548,534,0,0.0,78.657,145.342,1036.965,634.95,759.664,1238.855,622.72,5253.725,9428.772
+leader-w3r3,leader-follower,3,3,50,50,CS6650L2-hw10-kv-alb-1458695010.us-east-1.elb.amazonaws.com,20,5,60,20,2975,1525,1450,0,0.0,76.762,117.415,155.373,633.332,715.257,757.593,116.002,3049.738,7512.135
+leader-w3r3,leader-follower,3,3,90,10,CS6650L2-hw10-kv-alb-1458695010.us-east-1.elb.amazonaws.com,20,5,60,20,1872,201,1671,0,0.0,81.353,112.462,143.429,633.157,718.391,776.999,1889.923,15327.839,23470.659

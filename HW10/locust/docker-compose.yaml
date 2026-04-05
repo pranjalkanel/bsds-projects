@@ -18,6 +18,7 @@ services:
       WRITE_WEIGHT: "${WRITE_WEIGHT:-50}"
       READ_WEIGHT: "${READ_WEIGHT:-50}"
       NUM_KEYS: "${NUM_KEYS:-20}"
+      METRICS_CSV: "${METRICS_CSV:-/mnt/locust/results/metrics.csv}"
     command: -f /mnt/locust/locust_kv.py --master -H ${LEADER_URL:-http://host.docker.internal:8080}
 
   worker:
@@ -31,4 +32,5 @@ services:
       WRITE_WEIGHT: "${WRITE_WEIGHT:-50}"
       READ_WEIGHT: "${READ_WEIGHT:-50}"
       NUM_KEYS: "${NUM_KEYS:-20}"
+      METRICS_CSV: "${METRICS_CSV:-/mnt/locust/results/metrics.csv}"
     command: -f /mnt/locust/locust_kv.py --worker --master-host master

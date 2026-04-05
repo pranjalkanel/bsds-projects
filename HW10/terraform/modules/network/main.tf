@@ -18,8 +18,8 @@ resource "aws_security_group" "this" {
     from_port   = var.container_port
     to_port     = var.container_port
     protocol    = "tcp"
-    self        = true
-    description = "Allow peer-to-peer traffic within the cluster"
+    cidr_blocks = ["0.0.0.0/0"]
+    description = "Allow HTTP access to ECS tasks for load-testing and node-level validation"
   }
 
   egress {

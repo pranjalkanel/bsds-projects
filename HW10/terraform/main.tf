@@ -20,13 +20,14 @@ locals {
 
   nodes = var.deployment_mode == "leader-follower" ? local.leader_follower_nodes : local.leaderless_nodes
 
-  # Lowercase namespace for DNS compatibility.
-  discovery_namespace = lower("${var.service_name}.local")
+  # Stable port per node on the internal peer NLB (9001, 9002, …).
+  sorted_node_names   = sort(keys(local.nodes))
+  peer_listener_ports = { for idx, name in local.sorted_node_names : name => 9001 + idx }
 
-  # Build PEERS environment variable for each node (Cloud Map DNS names).
+  # PEERS = other nodes via internal NLB DNS (Learner Lab blocks Cloud Map private DNS).
   peer_urls = {
     for name, _ in local.nodes : name => join(",", [
-      for peer, _ in local.nodes : "http://${peer}.${local.discovery_namespace}:${var.container_port}"
+      for peer, _ in local.nodes : "http://${aws_lb.peer.dns_name}:${local.peer_listener_ports[peer]}"
       if peer != name
     ])
   }
@@ -73,28 +74,47 @@ resource "docker_registry_image" "app" {
 }
 
 # ---------------------------------------------------------------------------
-# Cloud Map – private DNS namespace for peer discovery
+# Internal NLB – stable host:port per node for PEERS (replaces Cloud Map)
 # ---------------------------------------------------------------------------
-resource "aws_service_discovery_private_dns_namespace" "cluster" {
-  name = local.discovery_namespace
-  vpc  = module.network.vpc_id
+resource "aws_lb" "peer" {
+  name               = substr(replace("${var.service_name}-peer", "_", "-"), 0, 32)
+  internal           = true
+  load_balancer_type = "network"
+  subnets            = module.network.subnet_ids
 }
 
-resource "aws_service_discovery_service" "nodes" {
+resource "aws_lb_target_group" "peer" {
   for_each = local.nodes
 
-  name = each.key
+  name        = substr(replace("${var.service_name}-ptg-${each.key}", "_", "-"), 0, 32)
+  port        = var.container_port
+  protocol    = "TCP"
+  vpc_id      = module.network.vpc_id
+  target_type = "ip"
 
-  dns_config {
-    namespace_id = aws_service_discovery_private_dns_namespace.cluster.id
-    dns_records {
-      ttl  = 10
-      type = "A"
-    }
-    routing_policy = "MULTIVALUE"
+  health_check {
+    enabled             = true
+    protocol            = "HTTP"
+    path                = var.alb_health_check_path
+    port                = "traffic-port"
+    matcher             = "200"
+    interval            = 30
+    healthy_threshold   = 2
+    unhealthy_threshold = 3
   }
+}
 
-  health_check_custom_config {}
+resource "aws_lb_listener" "peer" {
+  for_each = local.nodes
+
+  load_balancer_arn = aws_lb.peer.arn
+  port              = local.peer_listener_ports[each.key]
+  protocol          = "TCP"
+
+  default_action {
+    type             = "forward"
+    target_group_arn = aws_lb_target_group.peer[each.key].arn
+  }
 }
 
 # ---------------------------------------------------------------------------
@@ -118,16 +138,6 @@ resource "aws_security_group" "alb" {
     protocol    = "-1"
     cidr_blocks = ["0.0.0.0/0"]
   }
-}
-
-resource "aws_security_group_rule" "ecs_from_alb" {
-  type                     = "ingress"
-  from_port                = var.container_port
-  to_port                  = var.container_port
-  protocol                 = "tcp"
-  source_security_group_id = aws_security_group.alb.id
-  security_group_id        = module.network.security_group_id
-  description              = "Allow ALB to reach ECS tasks"
 }
 
 resource "aws_lb" "this" {
@@ -255,6 +265,7 @@ resource "aws_ecs_service" "nodes" {
   task_definition = aws_ecs_task_definition.nodes[each.key].arn
   desired_count   = 1
   launch_type     = "FARGATE"
+  force_delete    = true
 
   network_configuration {
     subnets          = module.network.subnet_ids
@@ -262,8 +273,11 @@ resource "aws_ecs_service" "nodes" {
     assign_public_ip = true
   }
 
-  service_registries {
-    registry_arn = aws_service_discovery_service.nodes[each.key].arn
+  # Internal NLB: one listener port per node for peer replication HTTP.
+  load_balancer {
+    target_group_arn = aws_lb_target_group.peer[each.key].arn
+    container_name   = "${var.service_name}-container"
+    container_port   = var.container_port
   }
 
   # All nodes register with the all-nodes target group (reads / leaderless).
@@ -283,5 +297,8 @@ resource "aws_ecs_service" "nodes" {
     }
   }
 
-  depends_on = [docker_registry_image.app]
+  depends_on = [
+    docker_registry_image.app,
+    aws_lb_listener.peer,
+  ]
 }

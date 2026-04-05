@@ -28,7 +28,7 @@ resource "aws_cloudwatch_dashboard" "main" {
           period = 60
           metrics = [
             ["AWS/ApplicationELB", "RequestCount",
-              "LoadBalancer", aws_lb.this.arn_suffix],
+            "LoadBalancer", aws_lb.this.arn_suffix],
           ]
         }
       },
@@ -47,7 +47,7 @@ resource "aws_cloudwatch_dashboard" "main" {
           period = 60
           metrics = [
             ["AWS/ApplicationELB", "TargetResponseTime",
-              "LoadBalancer", aws_lb.this.arn_suffix],
+            "LoadBalancer", aws_lb.this.arn_suffix],
           ]
         }
       },
@@ -66,11 +66,11 @@ resource "aws_cloudwatch_dashboard" "main" {
           period = 60
           metrics = [
             ["AWS/ApplicationELB", "HTTPCode_Target_2XX_Count",
-              "LoadBalancer", aws_lb.this.arn_suffix],
+            "LoadBalancer", aws_lb.this.arn_suffix],
             ["AWS/ApplicationELB", "HTTPCode_Target_4XX_Count",
-              "LoadBalancer", aws_lb.this.arn_suffix],
+            "LoadBalancer", aws_lb.this.arn_suffix],
             ["AWS/ApplicationELB", "HTTPCode_Target_5XX_Count",
-              "LoadBalancer", aws_lb.this.arn_suffix],
+            "LoadBalancer", aws_lb.this.arn_suffix],
           ]
         }
       },
@@ -92,7 +92,7 @@ resource "aws_cloudwatch_dashboard" "main" {
             [{ expression = "METRICS('m1')", label = "p99", id = "e3", stat = "p99" }],
             ["AWS/ApplicationELB", "TargetResponseTime",
               "LoadBalancer", aws_lb.this.arn_suffix,
-              { id = "m1", visible = false }],
+            { id = "m1", visible = false }],
           ]
         }
       },
@@ -156,7 +156,7 @@ resource "aws_cloudwatch_dashboard" "main" {
           metrics = [
             ["AWS/ApplicationELB", "TargetResponseTime",
               "TargetGroup", aws_lb_target_group.all_nodes.arn_suffix,
-              "LoadBalancer", aws_lb.this.arn_suffix],
+            "LoadBalancer", aws_lb.this.arn_suffix],
           ]
         }
       },
@@ -176,7 +176,7 @@ resource "aws_cloudwatch_dashboard" "main" {
           metrics = [
             ["AWS/ApplicationELB", "RequestCount",
               "TargetGroup", aws_lb_target_group.all_nodes.arn_suffix,
-              "LoadBalancer", aws_lb.this.arn_suffix],
+            "LoadBalancer", aws_lb.this.arn_suffix],
           ]
         }
       },

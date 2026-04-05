@@ -5,12 +5,12 @@ variable "aws_region" {
 
 variable "service_name" {
   type    = string
-  default = "CS6650L2-hw9-kv"
+  default = "CS6650L2-hw10-kv"
 }
 
 variable "ecr_repository_name" {
   type    = string
-  default = "hw9-kv-service"
+  default = "hw10-kv-service"
 }
 
 variable "container_port" {

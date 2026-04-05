@@ -1,0 +1,9 @@
+{
+  "stale_reads": 6,
+  "write_weight": 1,
+  "read_weight": 99,
+  "mode": "leader-follower",
+  "num_keys": 20,
+  "metrics_csv": "/Users/pranjalkanel/Northeastern/2026Spring/CS6650_Scalable_Distributed_Systems/projects/HW10/locust/results/leader-w1r5_1w99r/metrics_88604.csv",
+  "worker_tag": "88604"
+}

@@ -1,0 +1,5 @@
+Method,Name,Error,Occurrences
+GET,/get/:key,"ReadTimeout(ReadTimeoutError(""HTTPConnectionPool(host='18.235.248.247', port=8080): Read timed out. (read timeout=2.5)""))",3
+GET,/get/:key,"ReadTimeout(ReadTimeoutError(""HTTPConnectionPool(host='54.237.107.111', port=8080): Read timed out. (read timeout=2.5)""))",8
+GET,/get/:key,Exception(404),167
+GET,/get/:key,"ReadTimeout(ReadTimeoutError(""HTTPConnectionPool(host='13.223.227.188', port=8080): Read timed out. (read timeout=2.5)""))",14

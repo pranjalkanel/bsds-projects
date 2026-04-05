@@ -15,7 +15,7 @@ HW9/
 │   ├── Dockerfile
 │   ├── go.mod / go.sum
 ├── terraform/                    AWS infrastructure (ECS Fargate + CloudWatch)
-│   ├── main.tf                   Nodes, ALB, Cloud Map, ECS cluster
+│   ├── main.tf                   Nodes, ALB, internal NLB (peer URLs), ECS cluster
 │   ├── dashboard.tf              CloudWatch dashboard
 │   ├── variables.tf / outputs.tf
 │   ├── provider.tf
@@ -177,6 +177,16 @@ The load tester:
 - Tracks the latest known version per key; flags reads returning an older version as **stale**.
 - Reports stale-read totals at the end of the run.
 
+### Report metrics (CSV + JSON)
+
+Set **`METRICS_CSV`** (optional) to a base path for per-request logs, e.g. `METRICS_CSV=results/metrics.csv` in `locust/.env` or Docker env. Each Locust process writes:
+
+- **`results/metrics_<worker_tag>.csv`** — one row per request with:
+  - `ts_unix`, `op` (`read` / `write`), `key`, `latency_ms`, `success`, `stale` (reads only), **`gap_ms_read_after_write`** (ms since last successful write on that key when the read started), **`gap_ms_write_after_read`** (ms since last successful read on that key when the write started), `target_host`.
+- **`results/metrics_summary_<worker_tag>.json`** — `stale_reads` for that process plus run config.
+
+With **master + workers**, combine CSVs for histograms and **sum** `stale_reads` from all `*_summary_*.json` files. Use the CSV columns to plot read vs write latency distributions and the gap columns for “time between read and write on the same key” as required by the assignment.
+
 ## Deploying to AWS
 
 ```bash
@@ -195,7 +205,7 @@ terraform apply -var="deployment_mode=leaderless"      -var="w=5" -var="r=1"
 Terraform provisions:
 - ECR repository + Docker image build/push
 - ECS Fargate cluster with 5 node services
-- Cloud Map private DNS namespace for inter-node communication
+- Internal **Network Load Balancer** with one TCP listener port per node (9001–9005) so `PEERS` uses stable URLs without **Cloud Map** (Vocareum / Learner Lab blocks `servicediscovery:CreatePrivateDnsNamespace`)
 - ALB with path-based routing (`/set` → leader TG in leader-follower mode)
 - CloudWatch dashboard with request counts, latency percentiles, HTTP status codes, and ECS CPU/memory
 

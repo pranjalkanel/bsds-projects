@@ -1,0 +1,9 @@
+{
+  "stale_reads": 0,
+  "write_weight": 1,
+  "read_weight": 99,
+  "mode": "leader-follower",
+  "num_keys": 20,
+  "metrics_csv": "/mnt/locust/results/leader-w5r1_1w99r/metrics_1.csv",
+  "worker_tag": "1"
+}
