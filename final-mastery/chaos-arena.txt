@@ -1,0 +1,26 @@
+my alb: final-mastery-album-store-alb-889193908.us-west-2.elb.amazonaws.com
+chaos alb: chaosarena-alb-938452724.us-west-2.elb.amazonaws.com
+
+
+submission:
+curl -X POST http://chaosarena-alb-938452724.us-west-2.elb.amazonaws.com/submit \
+  -H "Content-Type: application/json" \
+  -d '{
+    "email":    "kanel.p@northeastern.edu",
+    "nickname": "smallpux",
+    "base_url": "http://final-mastery-album-store-alb-889193908.us-west-2.elb.amazonaws.com",
+    "contract": "v1-album-store"
+  }'
+
+poll status:
+curl http://chaosarena-alb-938452724.us-west-2.elb.amazonaws.com/runs/<run_id>
+
+leaderboard:
+curl http://chaosarena-alb-938452724.us-west-2.elb.amazonaws.com/leaderboard
+
+
+
+curl http://chaosarena-alb-938452724.us-west-2.elb.amazonaws.com/runs/20260407T112636Z_2d0451e5-e855-48a1-921c-42fcc2ffac32
+
+
+{"run_id":"20260407T112636Z_2d0451e5-e855-48a1-921c-42fcc2ffac32","email":"kanel.p@northeastern.edu","nickname":"smallpux","contract":"v1-album-store","status":"completed","early_exit":false,"score":115,"base_url":"http://final-mastery-album-store-alb-889193908.us-west-2.elb.amazonaws.com","started_at":"2026-04-07T11:26:36.666989376Z","completed_at":"2026-04-07T11:30:10.255185586Z","scenarios":[{"name":"S1_HEALTH_CHECK","status":"PASSED","points_awarded":5,"duration_ms":4,"metrics":{"duration_ms":0}},{"name":"HEALTH_PROBE_AFTER_S1","status":"PASSED","points_awarded":0,"duration_ms":3,"metrics":{"duration_ms":0}},{"name":"S2_ALBUM_CREATE_READ","status":"PASSED","points_awarded":15,"duration_ms":121,"metrics":{"duration_ms":121}},{"name":"HEALTH_PROBE_AFTER_S2","status":"PASSED","points_awarded":0,"duration_ms":1,"metrics":{"duration_ms":0}},{"name":"S3_PHOTO_UPLOAD_ASYNC","status":"PASSED","points_awarded":20,"duration_ms":2226,"metrics":{"duration_ms":2226}},{"name":"HEALTH_PROBE_AFTER_S3","status":"PASSED","points_awarded":0,"duration_ms":1,"metrics":{"duration_ms":0}},{"name":"S4_PHOTO_DELETE","status":"PASSED","points_awarded":10,"duration_ms":2213,"metrics":{"duration_ms":2213}},{"name":"HEALTH_PROBE_AFTER_S4","status":"PASSED","points_awarded":0,"duration_ms":1,"metrics":{"duration_ms":0}},{"name":"S5_LIST_ALBUMS","status":"PASSED","points_awarded":10,"duration_ms":21,"metrics":{"duration_ms":21}},{"name":"HEALTH_PROBE_AFTER_S5","status":"PASSED","points_awarded":0,"duration_ms":0,"metrics":{"duration_ms":0}},{"name":"S6_STRICT_HEALTH","status":"PASSED","points_awarded":5,"duration_ms":2,"metrics":{"duration_ms":0}},{"name":"HEALTH_PROBE_AFTER_S6","status":"PASSED","points_awarded":0,"duration_ms":1,"metrics":{"duration_ms":0}},{"name":"S7_DOUBLE_DELETE","status":"PASSED","points_awarded":10,"duration_ms":2226,"metrics":{"duration_ms":2226}},{"name":"HEALTH_PROBE_AFTER_S7","status":"PASSED","points_awarded":0,"duration_ms":1,"metrics":{"duration_ms":0}},{"name":"S8_CONCURRENT_DELETES_SAME_PHOTO","status":"PASSED","points_awarded":10,"duration_ms":2137,"metrics":{"duration_ms":2137}},{"name":"HEALTH_PROBE_AFTER_S8","status":"PASSED","points_awarded":0,"duration_ms":1,"metrics":{"duration_ms":0}},{"name":"S9_DELETE_BEFORE_COMPLETE","status":"PASSED","points_awarded":10,"duration_ms":30866,"metrics":{"duration_ms":30866}},{"name":"HEALTH_PROBE_AFTER_S9","status":"PASSED","points_awarded":0,"duration_ms":1,"metrics":{"duration_ms":0}},{"name":"S10_PER_ALBUM_SEQ_NUMBER","status":"FAILED","points_awarded":0,"duration_ms":1,"events":[{"t_ms":0,"type":"REQUEST","detail":"PUT /albums/b28d2eaf-54d0-47bc-8733-d202adc53e9a"},{"t_ms":1,"type":"RESPONSE","detail":"status=400 latency=1ms body={\"error\":\"invalid request\"}"},{"t_ms":1,"type":"VIOLATION","detail":"PUT album 0 expected 200/201, got 400"}],"metrics":{"duration_ms":0}},{"name":"HEALTH_PROBE_AFTER_S10","status":"PASSED","points_awarded":0,"duration_ms":1,"metrics":{"duration_ms":0}},{"name":"S11_CONCURRENT_CREATES_LOAD","status":"PASSED","points_awarded":5,"duration_ms":60168,"metrics":{"duration_ms":60168,"p95_ms":382,"p99_ms":499}},{"name":"HEALTH_PROBE_AFTER_S11","status":"PASSED","points_awarded":0,"duration_ms":1,"metrics":{"duration_ms":0}},{"name":"S12_CONCURRENT_PHOTOS_LOAD","status":"PASSED","points_awarded":0,"duration_ms":27499,"metrics":{"duration_ms":27499,"p95_ms":16961,"p99_ms":17489}},{"name":"HEALTH_PROBE_AFTER_S12","status":"PASSED","points_awarded":0,"duration_ms":1,"metrics":{"duration_ms":0}},{"name":"S13_MIXED_READWRITE_LOAD","status":"PASSED","points_awarded":4,"duration_ms":18653,"metrics":{"duration_ms":18653,"p95_ms":170,"p99_ms":199}},{"name":"HEALTH_PROBE_AFTER_S13","status":"PASSED","points_awarded":0,"duration_ms":1,"metrics":{"duration_ms":0}},{"name":"S14_MIXED_FULL_LOAD","status":"PASSED","points_awarded":4,"duration_ms":49962,"metrics":{"duration_ms":49962,"p95_ms":385,"p99_ms":502,"extra":{"meta_score":3,"upload_error_rate_pct":0,"upload_p95_ms":48493,"upload_p99_ms":49596,"upload_score":1}}},{"name":"HEALTH_PROBE_AFTER_S14","status":"PASSED","points_awarded":0,"duration_ms":1,"metrics":{"duration_ms":0}},{"name":"S15_LARGE_PAYLOAD_LOAD","status":"PASSED","points_awarded":7,"duration_ms":17405,"metrics":{"duration_ms":17405,"p95_ms":13562,"p99_ms":13562,"extra":{"accept_p95_ms":13562,"accept_p99_ms":13562,"accept_score":3,"complete_error_rate_pct":0,"complete_p95_ms":15574,"complete_p99_ms":15574,"complete_score":4}}}]}
