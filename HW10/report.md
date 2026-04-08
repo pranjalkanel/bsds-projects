@@ -1,5 +1,25 @@
 # HW10 Replication Report
 
+## Store Design Overview
+
+The store is an in-memory, thread-safe key-value map where each key maps to a `VersionedValue` containing:
+
+- `value`: the application payload for the key.
+- `version`: a monotonic integer used for conflict resolution and read freshness.
+
+Design details:
+
+- Concurrency control: the store uses a read-write lock (`sync.RWMutex`) so reads can proceed concurrently while writes remain serialized.
+- Read path (`Get`): returns the locally stored `(value, version)` pair if present.
+- Local write path (`SetAndVersion`): increments the key's local version atomically and stores the new value.
+- Replica apply path (`Set`): applies incoming replication updates only when the incoming version is strictly greater than the currently stored version.
+
+Why this design was chosen:
+
+- It keeps per-node state simple and deterministic under concurrent requests.
+- It supports quorum reads by allowing nodes to compare versions and select the most recent observed value.
+- It provides eventual convergence in normal replication flows where one update clearly has a higher version.
+
 ## 1) Experiment Setup
 
 All load tests were run for **60 seconds** each with Locust, using:
