@@ -200,6 +200,34 @@ Stale reads were captured and are non-zero in these runs:
 
 `leader-w3r3` did not produce stale reads in these runs. The stale-read counts above are computed from request-level telemetry and per-run aggregate statistics collected during each load test.
 
+## 7) Tail Latency Showcase (Linked to Appendix A Figures)
+
+The assignment asks that latency distributions explicitly show long tails where they exist. The runs below are the clearest tail examples from the final dataset, with links to the exact Appendix A figures.
+
+- Read tail showcase: `leader-w1r5` at `90w10r`
+  - read `p50=170.6 ms`, `p95=663.3 ms`, `p99=2236.5 ms` (very heavy tail)
+  - Appendix reference: [A.4 `leader-w1r5` read latency](#a4-90-writes--10-reads)
+  - Figure file: [read_latency_distribution.png](/Users/pranjalkanel/Northeastern/2026Spring/CS6650_Scalable_Distributed_Systems/projects/HW10/screenshots/leader-w1r5/90w10r/read_latency_distribution.png)
+- Read tail showcase #2: `leader-w3r3` at `10w90r`
+  - read `p50=78.7 ms`, `p95=145.3 ms`, `p99=1037.0 ms` (clear straggler behavior)
+  - Appendix reference: [A.2 `leader-w3r3` read latency](#a2-10-writes--90-reads)
+  - Figure file: [read_latency_distribution.png](/Users/pranjalkanel/Northeastern/2026Spring/CS6650_Scalable_Distributed_Systems/projects/HW10/screenshots/leader-w3r3/10w90r/read_latency_distribution.png)
+- Write tail showcase: `leader-w1r5` at `90w10r`
+  - write `p50=66.3 ms`, `p95=131.9 ms`, `p99=1224.4 ms` (extreme tail/outliers)
+  - Appendix reference: [A.4 `leader-w1r5` write latency](#a4-90-writes--10-reads)
+  - Figure file: [write_latency_distribution.png](/Users/pranjalkanel/Northeastern/2026Spring/CS6650_Scalable_Distributed_Systems/projects/HW10/screenshots/leader-w1r5/90w10r/write_latency_distribution.png)
+- Write contrast (consistently slow, narrow spread): `leader-w5r1` at `90w10r`
+  - write `p50=1237.8 ms`, `p95=1322.1 ms`, `p99=1369.8 ms` (not a strong long tail)
+  - Appendix reference: [A.4 `leader-w5r1` write latency](#a4-90-writes--10-reads)
+  - Figure file: [write_latency_distribution.png](/Users/pranjalkanel/Northeastern/2026Spring/CS6650_Scalable_Distributed_Systems/projects/HW10/screenshots/leader-w5r1/90w10r/write_latency_distribution.png)
+- Interval tail (required by prompt): `same_key_interval_distribution`
+  - `leader-w1r5` at `1w99r`: interval `p50=5660.9 ms`, `p99=32064.8 ms`
+  - Appendix reference: [A.1 `leader-w1r5` interval](#a1-1-writes--99-reads)
+  - Figure file: [same_key_interval_distribution.png](/Users/pranjalkanel/Northeastern/2026Spring/CS6650_Scalable_Distributed_Systems/projects/HW10/screenshots/leader-w1r5/1w99r/same_key_interval_distribution.png)
+  - `leader-w5r1` at `90w10r`: interval `p50=3313.3 ms`, `p99=31171.0 ms`
+  - Appendix reference: [A.4 `leader-w5r1` interval](#a4-90-writes--10-reads)
+  - Figure file: [same_key_interval_distribution.png](/Users/pranjalkanel/Northeastern/2026Spring/CS6650_Scalable_Distributed_Systems/projects/HW10/screenshots/leader-w5r1/90w10r/same_key_interval_distribution.png)
+
 ## Appendix A) Full Figure Set
 
 ### A.1) 1% Writes / 99% Reads
