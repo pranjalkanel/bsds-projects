@@ -207,129 +207,129 @@ The assignment asks that latency distributions explicitly show long tails where 
 - Read tail showcase: `leader-w1r5` at `90w10r`
   - read `p50=170.6 ms`, `p95=663.3 ms`, `p99=2236.5 ms` (very heavy tail)
   - Appendix reference: [A.4 `leader-w1r5` read latency](#a4-90-writes--10-reads)
-  - Figure file: [read_latency_distribution.png](/Users/pranjalkanel/Northeastern/2026Spring/CS6650_Scalable_Distributed_Systems/projects/HW10/screenshots/leader-w1r5/90w10r/read_latency_distribution.png)
+  - Figure file: [read_latency_distribution.png](./screenshots/leader-w1r5/90w10r/read_latency_distribution.png)
 - Read tail showcase #2: `leader-w3r3` at `10w90r`
   - read `p50=78.7 ms`, `p95=145.3 ms`, `p99=1037.0 ms` (clear straggler behavior)
   - Appendix reference: [A.2 `leader-w3r3` read latency](#a2-10-writes--90-reads)
-  - Figure file: [read_latency_distribution.png](/Users/pranjalkanel/Northeastern/2026Spring/CS6650_Scalable_Distributed_Systems/projects/HW10/screenshots/leader-w3r3/10w90r/read_latency_distribution.png)
+  - Figure file: [read_latency_distribution.png](./screenshots/leader-w3r3/10w90r/read_latency_distribution.png)
 - Write tail showcase: `leader-w1r5` at `90w10r`
   - write `p50=66.3 ms`, `p95=131.9 ms`, `p99=1224.4 ms` (extreme tail/outliers)
   - Appendix reference: [A.4 `leader-w1r5` write latency](#a4-90-writes--10-reads)
-  - Figure file: [write_latency_distribution.png](/Users/pranjalkanel/Northeastern/2026Spring/CS6650_Scalable_Distributed_Systems/projects/HW10/screenshots/leader-w1r5/90w10r/write_latency_distribution.png)
+  - Figure file: [write_latency_distribution.png](./screenshots/leader-w1r5/90w10r/write_latency_distribution.png)
 - Write contrast (consistently slow, narrow spread): `leader-w5r1` at `90w10r`
   - write `p50=1237.8 ms`, `p95=1322.1 ms`, `p99=1369.8 ms` (not a strong long tail)
   - Appendix reference: [A.4 `leader-w5r1` write latency](#a4-90-writes--10-reads)
-  - Figure file: [write_latency_distribution.png](/Users/pranjalkanel/Northeastern/2026Spring/CS6650_Scalable_Distributed_Systems/projects/HW10/screenshots/leader-w5r1/90w10r/write_latency_distribution.png)
+  - Figure file: [write_latency_distribution.png](./screenshots/leader-w5r1/90w10r/write_latency_distribution.png)
 - Interval tail (required by prompt): `same_key_interval_distribution`
   - `leader-w1r5` at `1w99r`: interval `p50=5660.9 ms`, `p99=32064.8 ms`
   - Appendix reference: [A.1 `leader-w1r5` interval](#a1-1-writes--99-reads)
-  - Figure file: [same_key_interval_distribution.png](/Users/pranjalkanel/Northeastern/2026Spring/CS6650_Scalable_Distributed_Systems/projects/HW10/screenshots/leader-w1r5/1w99r/same_key_interval_distribution.png)
+  - Figure file: [same_key_interval_distribution.png](./screenshots/leader-w1r5/1w99r/same_key_interval_distribution.png)
   - `leader-w5r1` at `90w10r`: interval `p50=3313.3 ms`, `p99=31171.0 ms`
   - Appendix reference: [A.4 `leader-w5r1` interval](#a4-90-writes--10-reads)
-  - Figure file: [same_key_interval_distribution.png](/Users/pranjalkanel/Northeastern/2026Spring/CS6650_Scalable_Distributed_Systems/projects/HW10/screenshots/leader-w5r1/90w10r/same_key_interval_distribution.png)
+  - Figure file: [same_key_interval_distribution.png](./screenshots/leader-w5r1/90w10r/same_key_interval_distribution.png)
 
 ## Appendix A) Full Figure Set
 
 ### A.1) 1% Writes / 99% Reads
 
 #### leader-w5r1
-![read latency](/Users/pranjalkanel/Northeastern/2026Spring/CS6650_Scalable_Distributed_Systems/projects/HW10/screenshots/leader-w5r1/1w99r/read_latency_distribution.png)
-![write latency](/Users/pranjalkanel/Northeastern/2026Spring/CS6650_Scalable_Distributed_Systems/projects/HW10/screenshots/leader-w5r1/1w99r/write_latency_distribution.png)
-![time interval between same-key reads and writes](/Users/pranjalkanel/Northeastern/2026Spring/CS6650_Scalable_Distributed_Systems/projects/HW10/screenshots/leader-w5r1/1w99r/same_key_interval_distribution.png)
-![api latency over time](/Users/pranjalkanel/Northeastern/2026Spring/CS6650_Scalable_Distributed_Systems/projects/HW10/screenshots/leader-w5r1/1w99r/api_response_latency_over_time.png)
+![read latency](./screenshots/leader-w5r1/1w99r/read_latency_distribution.png)
+![write latency](./screenshots/leader-w5r1/1w99r/write_latency_distribution.png)
+![time interval between same-key reads and writes](./screenshots/leader-w5r1/1w99r/same_key_interval_distribution.png)
+![api latency over time](./screenshots/leader-w5r1/1w99r/api_response_latency_over_time.png)
 
 #### leader-w1r5
-![read latency](/Users/pranjalkanel/Northeastern/2026Spring/CS6650_Scalable_Distributed_Systems/projects/HW10/screenshots/leader-w1r5/1w99r/read_latency_distribution.png)
-![write latency](/Users/pranjalkanel/Northeastern/2026Spring/CS6650_Scalable_Distributed_Systems/projects/HW10/screenshots/leader-w1r5/1w99r/write_latency_distribution.png)
-![time interval between same-key reads and writes](/Users/pranjalkanel/Northeastern/2026Spring/CS6650_Scalable_Distributed_Systems/projects/HW10/screenshots/leader-w1r5/1w99r/same_key_interval_distribution.png)
-![api latency over time](/Users/pranjalkanel/Northeastern/2026Spring/CS6650_Scalable_Distributed_Systems/projects/HW10/screenshots/leader-w1r5/1w99r/api_response_latency_over_time.png)
+![read latency](./screenshots/leader-w1r5/1w99r/read_latency_distribution.png)
+![write latency](./screenshots/leader-w1r5/1w99r/write_latency_distribution.png)
+![time interval between same-key reads and writes](./screenshots/leader-w1r5/1w99r/same_key_interval_distribution.png)
+![api latency over time](./screenshots/leader-w1r5/1w99r/api_response_latency_over_time.png)
 
 #### leader-w3r3
-![read latency](/Users/pranjalkanel/Northeastern/2026Spring/CS6650_Scalable_Distributed_Systems/projects/HW10/screenshots/leader-w3r3/1w99r/read_latency_distribution.png)
-![write latency](/Users/pranjalkanel/Northeastern/2026Spring/CS6650_Scalable_Distributed_Systems/projects/HW10/screenshots/leader-w3r3/1w99r/write_latency_distribution.png)
-![time interval between same-key reads and writes](/Users/pranjalkanel/Northeastern/2026Spring/CS6650_Scalable_Distributed_Systems/projects/HW10/screenshots/leader-w3r3/1w99r/same_key_interval_distribution.png)
-![api latency over time](/Users/pranjalkanel/Northeastern/2026Spring/CS6650_Scalable_Distributed_Systems/projects/HW10/screenshots/leader-w3r3/1w99r/api_response_latency_over_time.png)
+![read latency](./screenshots/leader-w3r3/1w99r/read_latency_distribution.png)
+![write latency](./screenshots/leader-w3r3/1w99r/write_latency_distribution.png)
+![time interval between same-key reads and writes](./screenshots/leader-w3r3/1w99r/same_key_interval_distribution.png)
+![api latency over time](./screenshots/leader-w3r3/1w99r/api_response_latency_over_time.png)
 
 #### leaderless-w5r1
-![read latency](/Users/pranjalkanel/Northeastern/2026Spring/CS6650_Scalable_Distributed_Systems/projects/HW10/screenshots/leaderless-w5r1/1w99r/read_latency_distribution.png)
-![write latency](/Users/pranjalkanel/Northeastern/2026Spring/CS6650_Scalable_Distributed_Systems/projects/HW10/screenshots/leaderless-w5r1/1w99r/write_latency_distribution.png)
-![time interval between same-key reads and writes](/Users/pranjalkanel/Northeastern/2026Spring/CS6650_Scalable_Distributed_Systems/projects/HW10/screenshots/leaderless-w5r1/1w99r/same_key_interval_distribution.png)
-![api latency over time](/Users/pranjalkanel/Northeastern/2026Spring/CS6650_Scalable_Distributed_Systems/projects/HW10/screenshots/leaderless-w5r1/1w99r/api_response_latency_over_time.png)
+![read latency](./screenshots/leaderless-w5r1/1w99r/read_latency_distribution.png)
+![write latency](./screenshots/leaderless-w5r1/1w99r/write_latency_distribution.png)
+![time interval between same-key reads and writes](./screenshots/leaderless-w5r1/1w99r/same_key_interval_distribution.png)
+![api latency over time](./screenshots/leaderless-w5r1/1w99r/api_response_latency_over_time.png)
 
 ### A.2) 10% Writes / 90% Reads
 
 #### leader-w5r1
-![read latency](/Users/pranjalkanel/Northeastern/2026Spring/CS6650_Scalable_Distributed_Systems/projects/HW10/screenshots/leader-w5r1/10w90r/read_latency_distribution.png)
-![write latency](/Users/pranjalkanel/Northeastern/2026Spring/CS6650_Scalable_Distributed_Systems/projects/HW10/screenshots/leader-w5r1/10w90r/write_latency_distribution.png)
-![time interval between same-key reads and writes](/Users/pranjalkanel/Northeastern/2026Spring/CS6650_Scalable_Distributed_Systems/projects/HW10/screenshots/leader-w5r1/10w90r/same_key_interval_distribution.png)
-![api latency over time](/Users/pranjalkanel/Northeastern/2026Spring/CS6650_Scalable_Distributed_Systems/projects/HW10/screenshots/leader-w5r1/10w90r/api_response_latency_over_time.png)
+![read latency](./screenshots/leader-w5r1/10w90r/read_latency_distribution.png)
+![write latency](./screenshots/leader-w5r1/10w90r/write_latency_distribution.png)
+![time interval between same-key reads and writes](./screenshots/leader-w5r1/10w90r/same_key_interval_distribution.png)
+![api latency over time](./screenshots/leader-w5r1/10w90r/api_response_latency_over_time.png)
 
 #### leader-w1r5
-![read latency](/Users/pranjalkanel/Northeastern/2026Spring/CS6650_Scalable_Distributed_Systems/projects/HW10/screenshots/leader-w1r5/10w90r/read_latency_distribution.png)
-![write latency](/Users/pranjalkanel/Northeastern/2026Spring/CS6650_Scalable_Distributed_Systems/projects/HW10/screenshots/leader-w1r5/10w90r/write_latency_distribution.png)
-![time interval between same-key reads and writes](/Users/pranjalkanel/Northeastern/2026Spring/CS6650_Scalable_Distributed_Systems/projects/HW10/screenshots/leader-w1r5/10w90r/same_key_interval_distribution.png)
-![api latency over time](/Users/pranjalkanel/Northeastern/2026Spring/CS6650_Scalable_Distributed_Systems/projects/HW10/screenshots/leader-w1r5/10w90r/api_response_latency_over_time.png)
+![read latency](./screenshots/leader-w1r5/10w90r/read_latency_distribution.png)
+![write latency](./screenshots/leader-w1r5/10w90r/write_latency_distribution.png)
+![time interval between same-key reads and writes](./screenshots/leader-w1r5/10w90r/same_key_interval_distribution.png)
+![api latency over time](./screenshots/leader-w1r5/10w90r/api_response_latency_over_time.png)
 
 #### leader-w3r3
-![read latency](/Users/pranjalkanel/Northeastern/2026Spring/CS6650_Scalable_Distributed_Systems/projects/HW10/screenshots/leader-w3r3/10w90r/read_latency_distribution.png)
-![write latency](/Users/pranjalkanel/Northeastern/2026Spring/CS6650_Scalable_Distributed_Systems/projects/HW10/screenshots/leader-w3r3/10w90r/write_latency_distribution.png)
-![time interval between same-key reads and writes](/Users/pranjalkanel/Northeastern/2026Spring/CS6650_Scalable_Distributed_Systems/projects/HW10/screenshots/leader-w3r3/10w90r/same_key_interval_distribution.png)
-![api latency over time](/Users/pranjalkanel/Northeastern/2026Spring/CS6650_Scalable_Distributed_Systems/projects/HW10/screenshots/leader-w3r3/10w90r/api_response_latency_over_time.png)
+![read latency](./screenshots/leader-w3r3/10w90r/read_latency_distribution.png)
+![write latency](./screenshots/leader-w3r3/10w90r/write_latency_distribution.png)
+![time interval between same-key reads and writes](./screenshots/leader-w3r3/10w90r/same_key_interval_distribution.png)
+![api latency over time](./screenshots/leader-w3r3/10w90r/api_response_latency_over_time.png)
 
 #### leaderless-w5r1
-![read latency](/Users/pranjalkanel/Northeastern/2026Spring/CS6650_Scalable_Distributed_Systems/projects/HW10/screenshots/leaderless-w5r1/10w90r/read_latency_distribution.png)
-![write latency](/Users/pranjalkanel/Northeastern/2026Spring/CS6650_Scalable_Distributed_Systems/projects/HW10/screenshots/leaderless-w5r1/10w90r/write_latency_distribution.png)
-![time interval between same-key reads and writes](/Users/pranjalkanel/Northeastern/2026Spring/CS6650_Scalable_Distributed_Systems/projects/HW10/screenshots/leaderless-w5r1/10w90r/same_key_interval_distribution.png)
-![api latency over time](/Users/pranjalkanel/Northeastern/2026Spring/CS6650_Scalable_Distributed_Systems/projects/HW10/screenshots/leaderless-w5r1/10w90r/api_response_latency_over_time.png)
+![read latency](./screenshots/leaderless-w5r1/10w90r/read_latency_distribution.png)
+![write latency](./screenshots/leaderless-w5r1/10w90r/write_latency_distribution.png)
+![time interval between same-key reads and writes](./screenshots/leaderless-w5r1/10w90r/same_key_interval_distribution.png)
+![api latency over time](./screenshots/leaderless-w5r1/10w90r/api_response_latency_over_time.png)
 
 ### A.3) 50% Writes / 50% Reads
 
 #### leader-w5r1
-![read latency](/Users/pranjalkanel/Northeastern/2026Spring/CS6650_Scalable_Distributed_Systems/projects/HW10/screenshots/leader-w5r1/50w50r/read_latency_distribution.png)
-![write latency](/Users/pranjalkanel/Northeastern/2026Spring/CS6650_Scalable_Distributed_Systems/projects/HW10/screenshots/leader-w5r1/50w50r/write_latency_distribution.png)
-![time interval between same-key reads and writes](/Users/pranjalkanel/Northeastern/2026Spring/CS6650_Scalable_Distributed_Systems/projects/HW10/screenshots/leader-w5r1/50w50r/same_key_interval_distribution.png)
-![api latency over time](/Users/pranjalkanel/Northeastern/2026Spring/CS6650_Scalable_Distributed_Systems/projects/HW10/screenshots/leader-w5r1/50w50r/api_response_latency_over_time.png)
+![read latency](./screenshots/leader-w5r1/50w50r/read_latency_distribution.png)
+![write latency](./screenshots/leader-w5r1/50w50r/write_latency_distribution.png)
+![time interval between same-key reads and writes](./screenshots/leader-w5r1/50w50r/same_key_interval_distribution.png)
+![api latency over time](./screenshots/leader-w5r1/50w50r/api_response_latency_over_time.png)
 
 #### leader-w1r5
-![read latency](/Users/pranjalkanel/Northeastern/2026Spring/CS6650_Scalable_Distributed_Systems/projects/HW10/screenshots/leader-w1r5/50w50r/read_latency_distribution.png)
-![write latency](/Users/pranjalkanel/Northeastern/2026Spring/CS6650_Scalable_Distributed_Systems/projects/HW10/screenshots/leader-w1r5/50w50r/write_latency_distribution.png)
-![time interval between same-key reads and writes](/Users/pranjalkanel/Northeastern/2026Spring/CS6650_Scalable_Distributed_Systems/projects/HW10/screenshots/leader-w1r5/50w50r/same_key_interval_distribution.png)
-![api latency over time](/Users/pranjalkanel/Northeastern/2026Spring/CS6650_Scalable_Distributed_Systems/projects/HW10/screenshots/leader-w1r5/50w50r/api_response_latency_over_time.png)
+![read latency](./screenshots/leader-w1r5/50w50r/read_latency_distribution.png)
+![write latency](./screenshots/leader-w1r5/50w50r/write_latency_distribution.png)
+![time interval between same-key reads and writes](./screenshots/leader-w1r5/50w50r/same_key_interval_distribution.png)
+![api latency over time](./screenshots/leader-w1r5/50w50r/api_response_latency_over_time.png)
 
 #### leader-w3r3
-![read latency](/Users/pranjalkanel/Northeastern/2026Spring/CS6650_Scalable_Distributed_Systems/projects/HW10/screenshots/leader-w3r3/50w50r/read_latency_distribution.png)
-![write latency](/Users/pranjalkanel/Northeastern/2026Spring/CS6650_Scalable_Distributed_Systems/projects/HW10/screenshots/leader-w3r3/50w50r/write_latency_distribution.png)
-![time interval between same-key reads and writes](/Users/pranjalkanel/Northeastern/2026Spring/CS6650_Scalable_Distributed_Systems/projects/HW10/screenshots/leader-w3r3/50w50r/same_key_interval_distribution.png)
-![api latency over time](/Users/pranjalkanel/Northeastern/2026Spring/CS6650_Scalable_Distributed_Systems/projects/HW10/screenshots/leader-w3r3/50w50r/api_response_latency_over_time.png)
+![read latency](./screenshots/leader-w3r3/50w50r/read_latency_distribution.png)
+![write latency](./screenshots/leader-w3r3/50w50r/write_latency_distribution.png)
+![time interval between same-key reads and writes](./screenshots/leader-w3r3/50w50r/same_key_interval_distribution.png)
+![api latency over time](./screenshots/leader-w3r3/50w50r/api_response_latency_over_time.png)
 
 #### leaderless-w5r1
-![read latency](/Users/pranjalkanel/Northeastern/2026Spring/CS6650_Scalable_Distributed_Systems/projects/HW10/screenshots/leaderless-w5r1/50w50r/read_latency_distribution.png)
-![write latency](/Users/pranjalkanel/Northeastern/2026Spring/CS6650_Scalable_Distributed_Systems/projects/HW10/screenshots/leaderless-w5r1/50w50r/write_latency_distribution.png)
-![time interval between same-key reads and writes](/Users/pranjalkanel/Northeastern/2026Spring/CS6650_Scalable_Distributed_Systems/projects/HW10/screenshots/leaderless-w5r1/50w50r/same_key_interval_distribution.png)
-![api latency over time](/Users/pranjalkanel/Northeastern/2026Spring/CS6650_Scalable_Distributed_Systems/projects/HW10/screenshots/leaderless-w5r1/50w50r/api_response_latency_over_time.png)
+![read latency](./screenshots/leaderless-w5r1/50w50r/read_latency_distribution.png)
+![write latency](./screenshots/leaderless-w5r1/50w50r/write_latency_distribution.png)
+![time interval between same-key reads and writes](./screenshots/leaderless-w5r1/50w50r/same_key_interval_distribution.png)
+![api latency over time](./screenshots/leaderless-w5r1/50w50r/api_response_latency_over_time.png)
 
 ### A.4) 90% Writes / 10% Reads
 
 #### leader-w5r1
-![read latency](/Users/pranjalkanel/Northeastern/2026Spring/CS6650_Scalable_Distributed_Systems/projects/HW10/screenshots/leader-w5r1/90w10r/read_latency_distribution.png)
-![write latency](/Users/pranjalkanel/Northeastern/2026Spring/CS6650_Scalable_Distributed_Systems/projects/HW10/screenshots/leader-w5r1/90w10r/write_latency_distribution.png)
-![time interval between same-key reads and writes](/Users/pranjalkanel/Northeastern/2026Spring/CS6650_Scalable_Distributed_Systems/projects/HW10/screenshots/leader-w5r1/90w10r/same_key_interval_distribution.png)
-![api latency over time](/Users/pranjalkanel/Northeastern/2026Spring/CS6650_Scalable_Distributed_Systems/projects/HW10/screenshots/leader-w5r1/90w10r/api_response_latency_over_time.png)
+![read latency](./screenshots/leader-w5r1/90w10r/read_latency_distribution.png)
+![write latency](./screenshots/leader-w5r1/90w10r/write_latency_distribution.png)
+![time interval between same-key reads and writes](./screenshots/leader-w5r1/90w10r/same_key_interval_distribution.png)
+![api latency over time](./screenshots/leader-w5r1/90w10r/api_response_latency_over_time.png)
 
 #### leader-w1r5
-![read latency](/Users/pranjalkanel/Northeastern/2026Spring/CS6650_Scalable_Distributed_Systems/projects/HW10/screenshots/leader-w1r5/90w10r/read_latency_distribution.png)
-![write latency](/Users/pranjalkanel/Northeastern/2026Spring/CS6650_Scalable_Distributed_Systems/projects/HW10/screenshots/leader-w1r5/90w10r/write_latency_distribution.png)
-![time interval between same-key reads and writes](/Users/pranjalkanel/Northeastern/2026Spring/CS6650_Scalable_Distributed_Systems/projects/HW10/screenshots/leader-w1r5/90w10r/same_key_interval_distribution.png)
-![api latency over time](/Users/pranjalkanel/Northeastern/2026Spring/CS6650_Scalable_Distributed_Systems/projects/HW10/screenshots/leader-w1r5/90w10r/api_response_latency_over_time.png)
+![read latency](./screenshots/leader-w1r5/90w10r/read_latency_distribution.png)
+![write latency](./screenshots/leader-w1r5/90w10r/write_latency_distribution.png)
+![time interval between same-key reads and writes](./screenshots/leader-w1r5/90w10r/same_key_interval_distribution.png)
+![api latency over time](./screenshots/leader-w1r5/90w10r/api_response_latency_over_time.png)
 
 #### leader-w3r3
-![read latency](/Users/pranjalkanel/Northeastern/2026Spring/CS6650_Scalable_Distributed_Systems/projects/HW10/screenshots/leader-w3r3/90w10r/read_latency_distribution.png)
-![write latency](/Users/pranjalkanel/Northeastern/2026Spring/CS6650_Scalable_Distributed_Systems/projects/HW10/screenshots/leader-w3r3/90w10r/write_latency_distribution.png)
-![time interval between same-key reads and writes](/Users/pranjalkanel/Northeastern/2026Spring/CS6650_Scalable_Distributed_Systems/projects/HW10/screenshots/leader-w3r3/90w10r/same_key_interval_distribution.png)
-![api latency over time](/Users/pranjalkanel/Northeastern/2026Spring/CS6650_Scalable_Distributed_Systems/projects/HW10/screenshots/leader-w3r3/90w10r/api_response_latency_over_time.png)
+![read latency](./screenshots/leader-w3r3/90w10r/read_latency_distribution.png)
+![write latency](./screenshots/leader-w3r3/90w10r/write_latency_distribution.png)
+![time interval between same-key reads and writes](./screenshots/leader-w3r3/90w10r/same_key_interval_distribution.png)
+![api latency over time](./screenshots/leader-w3r3/90w10r/api_response_latency_over_time.png)
 
 #### leaderless-w5r1
-![read latency](/Users/pranjalkanel/Northeastern/2026Spring/CS6650_Scalable_Distributed_Systems/projects/HW10/screenshots/leaderless-w5r1/90w10r/read_latency_distribution.png)
-![write latency](/Users/pranjalkanel/Northeastern/2026Spring/CS6650_Scalable_Distributed_Systems/projects/HW10/screenshots/leaderless-w5r1/90w10r/write_latency_distribution.png)
-![time interval between same-key reads and writes](/Users/pranjalkanel/Northeastern/2026Spring/CS6650_Scalable_Distributed_Systems/projects/HW10/screenshots/leaderless-w5r1/90w10r/same_key_interval_distribution.png)
-![api latency over time](/Users/pranjalkanel/Northeastern/2026Spring/CS6650_Scalable_Distributed_Systems/projects/HW10/screenshots/leaderless-w5r1/90w10r/api_response_latency_over_time.png)
+![read latency](./screenshots/leaderless-w5r1/90w10r/read_latency_distribution.png)
+![write latency](./screenshots/leaderless-w5r1/90w10r/write_latency_distribution.png)
+![time interval between same-key reads and writes](./screenshots/leaderless-w5r1/90w10r/same_key_interval_distribution.png)
+![api latency over time](./screenshots/leaderless-w5r1/90w10r/api_response_latency_over_time.png)
