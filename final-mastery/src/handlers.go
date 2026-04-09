@@ -94,12 +94,14 @@ func (a *App) uploadPhoto(c *gin.Context) {
 		return
 	}
 
+	tSeqStart := time.Now()
 	seq, err := a.store.NextPhotoSeq(c.Request.Context(), albumID)
 	if err != nil {
 		log.Printf("next photo seq failed album_id=%s err=%v %s", albumID, err, a.store.PoolStats())
 		writeError(c, http.StatusInternalServerError, "internal error")
 		return
 	}
+	tSeqEnd := time.Now()
 
 	now := time.Now().UTC().Format(time.RFC3339Nano)
 	key := photoObjectKey(albumID, photoID)
@@ -118,6 +120,7 @@ func (a *App) uploadPhoto(c *gin.Context) {
 		writeError(c, http.StatusInternalServerError, "internal error")
 		return
 	}
+	tInsertEnd := time.Now()
 
 	if !shouldPipelineUpload(c.Request.ContentLength) {
 		data, err := io.ReadAll(body)
@@ -127,6 +130,9 @@ func (a *App) uploadPhoto(c *gin.Context) {
 			writeError(c, http.StatusBadRequest, "invalid request")
 			return
 		}
+
+		log.Printf("sync_timing photo_id=%s seq_ms=%d insert_ms=%d read_bytes=%d",
+			photoID, tSeqEnd.Sub(tSeqStart).Milliseconds(), tInsertEnd.Sub(tSeqEnd).Milliseconds(), len(data))
 
 		c.JSON(http.StatusAccepted, PhotoAccepted{PhotoID: photoID, Seq: seq, Status: statusProcessing})
 
@@ -165,13 +171,16 @@ func (a *App) uploadAndComplete(albumID, photoID, key, contentType string, data 
 	defer a.wg.Done()
 	ctx := context.Background()
 
-	if err := a.storage.Upload(ctx, key, bytes.NewReader(data), contentType); err != nil {
+	t0 := time.Now()
+	if err := a.storage.PutDirect(ctx, key, data, contentType); err != nil {
 		log.Printf("async s3 upload failed album_id=%s photo_id=%s err=%v", albumID, photoID, err)
 		a.asyncMarkPhotoFailedUnlessDeleted(ctx, albumID, photoID, "upload failed")
 		return
 	}
+	t1 := time.Now()
 
 	updated, err := a.asyncStore.MarkPhotoCompleted(ctx, albumID, photoID)
+	t2 := time.Now()
 	if err != nil {
 		log.Printf("mark completed failed album_id=%s photo_id=%s err=%v %s", albumID, photoID, err, a.asyncStore.PoolStats())
 		return
@@ -179,6 +188,9 @@ func (a *App) uploadAndComplete(albumID, photoID, key, contentType string, data 
 	if !updated {
 		_ = a.storage.Delete(ctx, key)
 	}
+
+	log.Printf("upload_timing photo_id=%s size=%d s3_upload=%dms db_complete=%dms total=%dms",
+		photoID, len(data), t1.Sub(t0).Milliseconds(), t2.Sub(t1).Milliseconds(), t2.Sub(t0).Milliseconds())
 }
 
 func (a *App) processLargeUploadStream(albumID, photoID, key, contentType string, body *io.PipeReader) {
@@ -371,6 +383,9 @@ func (a *App) getPhoto(c *gin.Context) {
 	photoID := c.Param("photo_id")
 
 	photo, ok, err := a.store.GetPhoto(c.Request.Context(), albumID, photoID)
+	if err == nil && ok {
+		log.Printf("poll photo_id=%s status=%s", photoID, photo.Status)
+	}
 	if err != nil {
 		log.Printf("get photo failed album_id=%s photo_id=%s err=%v", albumID, photoID, err)
 		writeError(c, http.StatusInternalServerError, "internal error")

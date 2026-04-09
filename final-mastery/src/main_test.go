@@ -382,6 +382,13 @@ func (s *inMemoryStorage) Upload(_ context.Context, key string, body io.Reader, 
 	return nil
 }
 
+func (s *inMemoryStorage) PutDirect(_ context.Context, key string, data []byte, _ string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.objects[key] = data
+	return nil
+}
+
 func (s *inMemoryStorage) StartMultipartUpload(_ context.Context, key, _ string) (string, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()

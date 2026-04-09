@@ -23,6 +23,7 @@ type Store interface {
 
 type PhotoStorage interface {
 	Upload(ctx context.Context, key string, body io.Reader, contentType string) error
+	PutDirect(ctx context.Context, key string, data []byte, contentType string) error
 	StartMultipartUpload(ctx context.Context, key, contentType string) (string, error)
 	UploadMultipartPart(ctx context.Context, key, uploadID string, partNumber int32, body io.ReadSeeker) (UploadedPart, error)
 	CompleteMultipartUpload(ctx context.Context, key, uploadID string, parts []UploadedPart) error

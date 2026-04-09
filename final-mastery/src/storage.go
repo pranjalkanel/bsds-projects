@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"io"
@@ -46,6 +47,17 @@ func (s *S3PhotoStorage) Upload(ctx context.Context, key string, body io.Reader,
 		Key:         aws.String(key),
 		Body:        body,
 		ContentType: aws.String(contentType),
+	})
+	return err
+}
+
+func (s *S3PhotoStorage) PutDirect(ctx context.Context, key string, data []byte, contentType string) error {
+	_, err := s.client.PutObject(ctx, &s3.PutObjectInput{
+		Bucket:        aws.String(s.bucket),
+		Key:           aws.String(key),
+		Body:          bytes.NewReader(data),
+		ContentType:   aws.String(contentType),
+		ContentLength: aws.Int64(int64(len(data))),
 	})
 	return err
 }
