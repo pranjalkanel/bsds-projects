@@ -101,3 +101,10 @@ score=172
 S12=7 (p95=4272ms) S15=10 (accept_p95=8266ms complete_p95=12372ms)
 
 curl http://chaosarena-alb-938452724.us-west-2.elb.amazonaws.com/runs/20260409T043420Z_395b1043-0073-49df-ace8-b7a4a3152c73
+
+16th rodeo (async small upload + removed large upload slots + 6 multipart workers + 32 global parts + pgpool 20/4 + ECS 1024cpu/2048mem)
+run_id=20260409T052010Z_76b945bd-0534-432a-a066-c520d2b49960
+score=182
+S11=15 (p95=31ms p99=243ms) S12=7 (p95=4565ms) S13=15 (p95=13ms p99=73ms) S14=15 (meta=10 upload_p95=5126ms upload=5) S15=20 (accept_p95=4243ms accept=10 complete_p95=6258ms complete=10)
+
+curl http://chaosarena-alb-938452724.us-west-2.elb.amazonaws.com/runs/20260409T052010Z_76b945bd-0534-432a-a066-c520d2b49960

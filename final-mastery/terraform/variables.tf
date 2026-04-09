@@ -23,13 +23,13 @@ variable "container_port" {
 
 variable "ecs_cpu" {
   type        = string
-  default     = "512"
+  default     = "1024"
   description = "Fargate CPU units for each ECS task."
 }
 
 variable "ecs_memory" {
   type        = string
-  default     = "1024"
+  default     = "2048"
   description = "Fargate memory in MiB for each ECS task."
 }
 
@@ -53,7 +53,7 @@ variable "api_target_cpu_percent" {
 
 variable "worker_min_tasks" {
   type        = number
-  default     = 1
+  default     = 0
   description = "Minimum and initial worker ECS task count."
 }
 

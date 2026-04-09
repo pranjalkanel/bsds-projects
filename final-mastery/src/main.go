@@ -27,7 +27,14 @@ func main() {
 
 	ctx := context.Background()
 
-	pool, err := pgxpool.New(ctx, cfg.DatabaseURL)
+	poolConfig, err := pgxpool.ParseConfig(cfg.DatabaseURL)
+	if err != nil {
+		log.Fatalf("failed to parse database URL: %v", err)
+	}
+	poolConfig.MaxConns = 20
+	poolConfig.MinConns = 4
+
+	pool, err := pgxpool.NewWithConfig(ctx, poolConfig)
 	if err != nil {
 		log.Fatalf("failed to connect to database: %v", err)
 	}

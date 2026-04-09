@@ -19,9 +19,8 @@ import (
 const (
 	pipelinedUploadThresholdBytes int64 = 64 * 1024 * 1024
 	largeMultipartPartSizeBytes   int64 = 8 * 1024 * 1024
-	perUploadMultipartWorkers           = 3
-	maxConcurrentLargeUploads           = 4
-	maxGlobalMultipartPartUploads       = 12
+	perUploadMultipartWorkers           = 6
+	maxGlobalMultipartPartUploads       = 32
 )
 
 func (a *App) health(c *gin.Context) {
@@ -121,17 +120,18 @@ func (a *App) uploadPhoto(c *gin.Context) {
 	}
 
 	if !shouldPipelineUpload(c.Request.ContentLength) {
-		if err := a.storage.Upload(c.Request.Context(), key, body, contentType); err != nil {
-			log.Printf("streaming s3 upload failed album_id=%s photo_id=%s err=%v", albumID, photoID, err)
+		data, err := io.ReadAll(body)
+		if err != nil {
+			log.Printf("read photo body failed album_id=%s photo_id=%s err=%v", albumID, photoID, err)
 			_ = a.store.MarkPhotoFailed(context.Background(), albumID, photoID, "upload failed")
-			writeError(c, http.StatusInternalServerError, "internal error")
+			writeError(c, http.StatusBadRequest, "invalid request")
 			return
 		}
 
 		c.JSON(http.StatusAccepted, PhotoAccepted{PhotoID: photoID, Seq: seq, Status: statusProcessing})
 
 		a.wg.Add(1)
-		go a.markCompletedAsync(albumID, photoID)
+		go a.uploadAndComplete(albumID, photoID, key, contentType, data)
 		return
 	}
 
@@ -158,12 +158,31 @@ func (a *App) uploadPhoto(c *gin.Context) {
 }
 
 func shouldPipelineUpload(contentLength int64) bool {
-	return contentLength >= pipelinedUploadThresholdBytes
+	return contentLength < 0 || contentLength >= pipelinedUploadThresholdBytes
 }
 
-func (a *App) markCompletedAsync(albumID, photoID string) {
+func (a *App) uploadAndComplete(albumID, photoID, key, contentType string, data []byte) {
 	defer a.wg.Done()
-	if err := a.store.MarkPhotoCompleted(context.Background(), albumID, photoID); err != nil {
+	ctx := context.Background()
+
+	if err := a.storage.Upload(ctx, key, bytes.NewReader(data), contentType); err != nil {
+		log.Printf("async s3 upload failed album_id=%s photo_id=%s err=%v", albumID, photoID, err)
+		a.markPhotoFailedUnlessDeleted(ctx, albumID, photoID, "upload failed")
+		return
+	}
+
+	// Check if photo was deleted during upload
+	photo, ok, err := a.store.LookupPhoto(ctx, albumID, photoID)
+	if err != nil {
+		log.Printf("lookup after async upload failed album_id=%s photo_id=%s err=%v", albumID, photoID, err)
+		return
+	}
+	if !ok || photo.Status == statusDeleted {
+		_ = a.storage.Delete(ctx, key)
+		return
+	}
+
+	if err := a.store.MarkPhotoCompleted(ctx, albumID, photoID); err != nil {
 		log.Printf("mark completed failed album_id=%s photo_id=%s err=%v", albumID, photoID, err)
 	}
 }
@@ -171,10 +190,6 @@ func (a *App) markCompletedAsync(albumID, photoID string) {
 func (a *App) processLargeUploadStream(albumID, photoID, key, contentType string, body *io.PipeReader) {
 	defer a.wg.Done()
 	defer body.Close()
-	a.largeUploadSlots <- struct{}{}
-	defer func() {
-		<-a.largeUploadSlots
-	}()
 
 	ctx := context.Background()
 

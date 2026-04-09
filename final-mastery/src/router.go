@@ -7,21 +7,19 @@ import (
 )
 
 type App struct {
-	store            Store
-	storage          PhotoStorage
-	queue            PhotoQueue
-	wg               sync.WaitGroup
-	largeUploadSlots chan struct{}
-	partUploadSlots  chan struct{}
+	store           Store
+	storage         PhotoStorage
+	queue           PhotoQueue
+	wg              sync.WaitGroup
+	partUploadSlots chan struct{}
 }
 
 func NewApp(store Store, storage PhotoStorage, queue PhotoQueue) *App {
 	return &App{
-		store:            store,
-		storage:          storage,
-		queue:            queue,
-		largeUploadSlots: make(chan struct{}, maxConcurrentLargeUploads),
-		partUploadSlots:  make(chan struct{}, maxGlobalMultipartPartUploads),
+		store:           store,
+		storage:         storage,
+		queue:           queue,
+		partUploadSlots: make(chan struct{}, maxGlobalMultipartPartUploads),
 	}
 }
 
