@@ -6,6 +6,7 @@ const (
 	statusProcessing = "processing"
 	statusCompleted  = "completed"
 	statusFailed     = "failed"
+	statusDeleted    = "deleted"
 	counterPhotoID   = "__counter__"
 )
 
@@ -40,7 +41,6 @@ type PhotoAccepted struct {
 type PhotoJob struct {
 	AlbumID string `json:"album_id"`
 	PhotoID string `json:"photo_id"`
-	S3Key   string `json:"s3_key"`
 }
 
 type QueuedPhotoJob struct {

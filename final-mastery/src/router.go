@@ -1,15 +1,24 @@
 package main
 
-import "github.com/gin-gonic/gin"
+import (
+	"sync"
+
+	"github.com/gin-gonic/gin"
+)
 
 type App struct {
 	store   Store
 	storage PhotoStorage
 	queue   PhotoQueue
+	wg      sync.WaitGroup
 }
 
 func NewApp(store Store, storage PhotoStorage, queue PhotoQueue) *App {
 	return &App{store: store, storage: storage, queue: queue}
+}
+
+func (a *App) WaitBackground() {
+	a.wg.Wait()
 }
 
 func (a *App) Router() *gin.Engine {

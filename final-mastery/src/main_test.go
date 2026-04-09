@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"io"
 	"mime/multipart"
 	"net/http"
@@ -13,11 +14,11 @@ import (
 )
 
 func TestHealthBodyIsStrictLowercaseOK(t *testing.T) {
-	app := testApp()
+	env := newTestEnv(t)
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodGet, "/health", nil)
 
-	app.Router().ServeHTTP(rec, req)
+	env.app.Router().ServeHTTP(rec, req)
 
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status=%d, want %d", rec.Code, http.StatusOK)
@@ -28,8 +29,8 @@ func TestHealthBodyIsStrictLowercaseOK(t *testing.T) {
 }
 
 func TestAlbumCreateReadAndList(t *testing.T) {
-	app := testApp()
-	router := app.Router()
+	env := newTestEnv(t)
+	router := env.app.Router()
 
 	body := `{"album_id":"album-1","title":"Trip","description":"Cancun","owner":"student@northeastern.edu"}`
 	rec := httptest.NewRecorder()
@@ -61,9 +62,35 @@ func TestAlbumCreateReadAndList(t *testing.T) {
 	}
 }
 
+func TestAlbumCreateAllowsMissingBodyFields(t *testing.T) {
+	env := newTestEnv(t)
+	router := env.app.Router()
+
+	rec := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodPut, "/albums/album-2", strings.NewReader(`{}`))
+	req.Header.Set("Content-Type", "application/json")
+	router.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("put status=%d body=%s", rec.Code, rec.Body.String())
+	}
+	if strings.TrimSpace(rec.Body.String()) != `{"album_id":"album-2","title":"","description":"","owner":""}` {
+		t.Fatalf("unexpected put body: %s", rec.Body.String())
+	}
+
+	rec = httptest.NewRecorder()
+	req = httptest.NewRequest(http.MethodGet, "/albums/album-2", nil)
+	router.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("get status=%d body=%s", rec.Code, rec.Body.String())
+	}
+	if strings.TrimSpace(rec.Body.String()) != `{"album_id":"album-2","title":"","description":"","owner":""}` {
+		t.Fatalf("unexpected get body: %s", rec.Body.String())
+	}
+}
+
 func TestPhotoUploadStatusAndDelete(t *testing.T) {
-	app := testApp()
-	router := app.Router()
+	env := newTestEnv(t)
+	router := env.app.Router()
 
 	var body bytes.Buffer
 	writer := multipart.NewWriter(&body)
@@ -89,18 +116,16 @@ func TestPhotoUploadStatusAndDelete(t *testing.T) {
 		t.Fatalf("unexpected upload body: %s", rec.Body.String())
 	}
 
-	fakeStore := app.store.(*inMemoryStore)
-	var photoID string
-	for _, photo := range fakeStore.photos {
-		photoID = photo.PhotoID
+	var accepted PhotoAccepted
+	if err := json.Unmarshal(rec.Body.Bytes(), &accepted); err != nil {
+		t.Fatalf("unmarshal accepted response: %v", err)
 	}
+	photoID := accepted.PhotoID
 	if photoID == "" {
-		t.Fatal("photo was not stored")
+		t.Fatal("photo_id missing from accepted response")
 	}
 
-	if err := fakeStore.MarkPhotoCompleted(context.Background(), "album-1", photoID); err != nil {
-		t.Fatal(err)
-	}
+	env.app.WaitBackground()
 
 	rec = httptest.NewRecorder()
 	req = httptest.NewRequest(http.MethodGet, "/albums/album-1/photos/"+photoID, nil)
@@ -127,13 +152,92 @@ func TestPhotoUploadStatusAndDelete(t *testing.T) {
 	}
 }
 
-func testApp() *App {
+func TestDeleteBeforeAsyncUploadCompletes(t *testing.T) {
+	env := newTestEnv(t)
+	router := env.app.Router()
+
+	var body bytes.Buffer
+	writer := multipart.NewWriter(&body)
+	part, err := writer.CreateFormFile("photo", "tiny.jpg")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := part.Write([]byte("fake-image")); err != nil {
+		t.Fatal(err)
+	}
+	if err := writer.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	rec := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodPost, "/albums/album-1/photos", &body)
+	req.Header.Set("Content-Type", writer.FormDataContentType())
+	router.ServeHTTP(rec, req)
+	if rec.Code != http.StatusAccepted {
+		t.Fatalf("upload status=%d body=%s", rec.Code, rec.Body.String())
+	}
+
+	var accepted PhotoAccepted
+	if err := json.Unmarshal(rec.Body.Bytes(), &accepted); err != nil {
+		t.Fatalf("unmarshal accepted response: %v", err)
+	}
+	photoID := accepted.PhotoID
+	if photoID == "" {
+		t.Fatal("photo_id missing from accepted response")
+	}
+
+	env.app.WaitBackground()
+
+	rec = httptest.NewRecorder()
+	req = httptest.NewRequest(http.MethodDelete, "/albums/album-1/photos/"+photoID, nil)
+	router.ServeHTTP(rec, req)
+	if rec.Code != http.StatusNoContent {
+		t.Fatalf("delete status=%d body=%s", rec.Code, rec.Body.String())
+	}
+
+	rec = httptest.NewRecorder()
+	req = httptest.NewRequest(http.MethodGet, "/albums/album-1/photos/"+photoID, nil)
+	router.ServeHTTP(rec, req)
+	if rec.Code != http.StatusNotFound {
+		t.Fatalf("after delete get status=%d body=%s", rec.Code, rec.Body.String())
+	}
+
+	exists, err := env.storage.Exists(context.Background(), photoObjectKey("album-1", photoID))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if exists {
+		t.Fatalf("photo object should have been cleaned up after delete")
+	}
+}
+
+type testEnv struct {
+	app     *App
+	store   *inMemoryStore
+	storage *inMemoryStorage
+	queue   *manualPhotoQueue
+}
+
+func newTestEnv(t *testing.T) testEnv {
+	t.Helper()
+
 	store := &inMemoryStore{
 		albums: map[string]Album{},
 		photos: map[string]Photo{},
 		seq:    map[string]int64{},
 	}
-	return NewApp(store, &inMemoryStorage{objects: map[string][]byte{}}, &inMemoryQueue{})
+	storage := &inMemoryStorage{objects: map[string][]byte{}}
+	queue := &manualPhotoQueue{
+		store:   store,
+		storage: storage,
+	}
+	app := NewApp(store, storage, queue)
+	return testEnv{
+		app:     app,
+		store:   store,
+		storage: storage,
+		queue:   queue,
+	}
 }
 
 type inMemoryStore struct {
@@ -182,10 +286,20 @@ func (s *inMemoryStore) PutPhotoProcessing(_ context.Context, photo Photo) error
 	return nil
 }
 
+func (s *inMemoryStore) LookupPhoto(_ context.Context, albumID, photoID string) (Photo, bool, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	photo, ok := s.photos[albumID+"/"+photoID]
+	return photo, ok, nil
+}
+
 func (s *inMemoryStore) GetPhoto(_ context.Context, albumID, photoID string) (Photo, bool, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	photo, ok := s.photos[albumID+"/"+photoID]
+	if ok && photo.Status == statusDeleted {
+		return Photo{}, false, nil
+	}
 	return photo, ok, nil
 }
 
@@ -193,7 +307,7 @@ func (s *inMemoryStore) MarkPhotoCompleted(_ context.Context, albumID, photoID s
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	photo, ok := s.photos[albumID+"/"+photoID]
-	if !ok {
+	if !ok || photo.Status != statusProcessing {
 		return nil
 	}
 	photo.Status = statusCompleted
@@ -211,6 +325,18 @@ func (s *inMemoryStore) MarkPhotoFailed(_ context.Context, albumID, photoID, _ s
 	photo.Status = statusFailed
 	s.photos[albumID+"/"+photoID] = photo
 	return nil
+}
+
+func (s *inMemoryStore) MarkPhotoDeleted(_ context.Context, albumID, photoID string) (Photo, bool, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	photo, ok := s.photos[albumID+"/"+photoID]
+	if !ok {
+		return Photo{}, false, nil
+	}
+	photo.Status = statusDeleted
+	s.photos[albumID+"/"+photoID] = photo
+	return photo, true, nil
 }
 
 func (s *inMemoryStore) DeletePhotoRecord(_ context.Context, albumID, photoID string) error {
@@ -254,16 +380,52 @@ func (s *inMemoryStorage) Exists(_ context.Context, key string) (bool, error) {
 	return ok, nil
 }
 
-type inMemoryQueue struct{}
+type manualPhotoQueue struct {
+	store   Store
+	storage PhotoStorage
 
-func (q *inMemoryQueue) SendPhotoJob(context.Context, PhotoJob) error {
+	mu   sync.Mutex
+	jobs []PhotoJob
+}
+
+func (q *manualPhotoQueue) SendPhotoJob(_ context.Context, job PhotoJob) error {
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	q.jobs = append(q.jobs, job)
 	return nil
 }
 
-func (q *inMemoryQueue) ReceivePhotoJobs(context.Context, int32, int32) ([]QueuedPhotoJob, error) {
-	return nil, nil
+func (q *manualPhotoQueue) ReceivePhotoJobs(_ context.Context, _ int32, _ int32) ([]QueuedPhotoJob, error) {
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	out := make([]QueuedPhotoJob, 0, len(q.jobs))
+	for _, job := range q.jobs {
+		out = append(out, QueuedPhotoJob{Job: job, ReceiptHandle: job.PhotoID})
+	}
+	q.jobs = nil
+	return out, nil
 }
 
-func (q *inMemoryQueue) DeletePhotoJob(context.Context, string) error {
+func (q *manualPhotoQueue) DeletePhotoJob(context.Context, string) error {
 	return nil
+}
+
+func (q *manualPhotoQueue) RunAll(t *testing.T) {
+	t.Helper()
+
+	jobs, err := q.ReceivePhotoJobs(context.Background(), 10, 0)
+	if err != nil {
+		t.Fatalf("receive photo jobs failed: %v", err)
+	}
+
+	for _, queued := range jobs {
+		if _, ok, err := q.store.GetPhoto(context.Background(), queued.Job.AlbumID, queued.Job.PhotoID); err != nil {
+			t.Fatalf("lookup queued photo failed album_id=%s photo_id=%s err=%v", queued.Job.AlbumID, queued.Job.PhotoID, err)
+		} else if !ok {
+			continue
+		}
+		if err := q.store.MarkPhotoCompleted(context.Background(), queued.Job.AlbumID, queued.Job.PhotoID); err != nil {
+			t.Fatalf("process queued photo failed album_id=%s photo_id=%s err=%v", queued.Job.AlbumID, queued.Job.PhotoID, err)
+		}
+	}
 }

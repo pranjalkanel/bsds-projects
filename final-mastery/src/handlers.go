@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -24,9 +25,8 @@ func (a *App) putAlbum(c *gin.Context) {
 		writeError(c, http.StatusBadRequest, "invalid request")
 		return
 	}
-	if album.AlbumID == "" || album.Title == "" || album.Description == "" || album.Owner == "" {
-		writeError(c, http.StatusBadRequest, "invalid request")
-		return
+	if album.AlbumID == "" {
+		album.AlbumID = albumID
 	}
 	if album.AlbumID != albumID {
 		writeError(c, http.StatusBadRequest, "album_id mismatch")
@@ -75,7 +75,13 @@ func (a *App) uploadPhoto(c *gin.Context) {
 		writeError(c, http.StatusBadRequest, "invalid request")
 		return
 	}
-	defer body.Close()
+
+	data, err := io.ReadAll(body)
+	body.Close()
+	if err != nil {
+		writeError(c, http.StatusBadRequest, "invalid request")
+		return
+	}
 
 	photoID, err := newUUID()
 	if err != nil {
@@ -109,30 +115,25 @@ func (a *App) uploadPhoto(c *gin.Context) {
 		return
 	}
 
-	if err := a.storage.Upload(c.Request.Context(), key, body, contentType); err != nil {
-		log.Printf("s3 upload failed album_id=%s photo_id=%s key=%s err=%v", albumID, photoID, key, err)
-		_ = a.store.MarkPhotoFailed(context.Background(), albumID, photoID, "upload failed")
-		writeError(c, http.StatusInternalServerError, "internal error")
-		return
-	}
-
-	if _, ok, err := a.store.GetPhoto(c.Request.Context(), albumID, photoID); err != nil {
-		log.Printf("post-upload photo lookup failed album_id=%s photo_id=%s err=%v", albumID, photoID, err)
-	} else if !ok {
-		_ = a.storage.Delete(context.Background(), key)
-		c.JSON(http.StatusAccepted, PhotoAccepted{PhotoID: photoID, Seq: seq, Status: statusProcessing})
-		return
-	}
-
-	if err := a.queue.SendPhotoJob(c.Request.Context(), PhotoJob{AlbumID: albumID, PhotoID: photoID, S3Key: key}); err != nil {
-		log.Printf("enqueue photo job failed; completing inline album_id=%s photo_id=%s err=%v", albumID, photoID, err)
-		if completeErr := a.store.MarkPhotoCompleted(context.Background(), albumID, photoID); completeErr != nil {
-			log.Printf("inline completion failed album_id=%s photo_id=%s err=%v", albumID, photoID, completeErr)
-			_ = a.store.MarkPhotoFailed(context.Background(), albumID, photoID, "queue failed")
-		}
-	}
-
 	c.JSON(http.StatusAccepted, PhotoAccepted{PhotoID: photoID, Seq: seq, Status: statusProcessing})
+
+	a.wg.Add(1)
+	go a.processUploadAsync(albumID, photoID, key, data, contentType)
+}
+
+func (a *App) processUploadAsync(albumID, photoID, key string, data []byte, contentType string) {
+	defer a.wg.Done()
+	ctx := context.Background()
+
+	if err := a.storage.Upload(ctx, key, bytes.NewReader(data), contentType); err != nil {
+		log.Printf("bg s3 upload failed album_id=%s photo_id=%s err=%v", albumID, photoID, err)
+		_ = a.store.MarkPhotoFailed(ctx, albumID, photoID, "upload failed")
+		return
+	}
+
+	if err := a.store.MarkPhotoCompleted(ctx, albumID, photoID); err != nil {
+		log.Printf("bg mark completed failed album_id=%s photo_id=%s err=%v", albumID, photoID, err)
+	}
 }
 
 func (a *App) getPhoto(c *gin.Context) {
@@ -170,9 +171,9 @@ func (a *App) deletePhoto(c *gin.Context) {
 	ctx, cancel := context.WithTimeout(c.Request.Context(), 5*time.Second)
 	defer cancel()
 
-	photo, ok, err := a.store.GetPhoto(ctx, albumID, photoID)
+	photo, ok, err := a.store.MarkPhotoDeleted(ctx, albumID, photoID)
 	if err != nil {
-		log.Printf("delete photo lookup failed album_id=%s photo_id=%s err=%v", albumID, photoID, err)
+		log.Printf("mark photo deleted failed album_id=%s photo_id=%s err=%v", albumID, photoID, err)
 		writeError(c, http.StatusInternalServerError, "internal error")
 		return
 	}

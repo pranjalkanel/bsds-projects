@@ -24,24 +24,24 @@ variable "container_port" {
 variable "ecs_cpu" {
   type        = string
   default     = "512"
-  description = "Fargate CPU units for API and worker tasks."
+  description = "Fargate CPU units for each ECS task."
 }
 
 variable "ecs_memory" {
   type        = string
   default     = "1024"
-  description = "Fargate memory in MiB for API and worker tasks."
+  description = "Fargate memory in MiB for each ECS task."
 }
 
 variable "api_min_tasks" {
   type        = number
-  default     = 2
+  default     = 6
   description = "Minimum and initial API ECS task count."
 }
 
 variable "api_max_tasks" {
   type        = number
-  default     = 6
+  default     = 8
   description = "Maximum API ECS task count."
 }
 
@@ -53,31 +53,19 @@ variable "api_target_cpu_percent" {
 
 variable "worker_min_tasks" {
   type        = number
-  default     = 2
+  default     = 3
   description = "Minimum and initial worker ECS task count."
-}
-
-variable "worker_max_tasks" {
-  type        = number
-  default     = 8
-  description = "Maximum worker ECS task count."
-}
-
-variable "worker_sqs_backlog_target" {
-  type        = number
-  default     = 10
-  description = "Approximate visible SQS messages target used for worker target tracking."
 }
 
 variable "scale_out_cooldown" {
   type        = number
-  default     = 60
+  default     = 15
   description = "Scale-out cooldown in seconds."
 }
 
 variable "scale_in_cooldown" {
   type        = number
-  default     = 120
+  default     = 60
   description = "Scale-in cooldown in seconds."
 }
 
@@ -128,7 +116,7 @@ variable "photo_bucket_name" {
 variable "photo_queue_name" {
   type        = string
   default     = "final-mastery-photo-processing"
-  description = "SQS queue name for async photo completion."
+  description = "SQS queue name for async photo processing jobs."
 }
 
 variable "presign_ttl_seconds" {
@@ -145,6 +133,6 @@ variable "worker_batch_size" {
 
 variable "worker_wait_seconds" {
   type        = number
-  default     = 20
+  default     = 5
   description = "SQS long-poll wait time for worker tasks."
 }

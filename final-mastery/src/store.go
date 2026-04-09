@@ -121,7 +121,7 @@ func (s *DynamoStore) PutPhotoProcessing(ctx context.Context, photo Photo) error
 	return err
 }
 
-func (s *DynamoStore) GetPhoto(ctx context.Context, albumID, photoID string) (Photo, bool, error) {
+func (s *DynamoStore) LookupPhoto(ctx context.Context, albumID, photoID string) (Photo, bool, error) {
 	if photoID == counterPhotoID {
 		return Photo{}, false, nil
 	}
@@ -145,6 +145,17 @@ func (s *DynamoStore) GetPhoto(ctx context.Context, albumID, photoID string) (Ph
 		return Photo{}, false, err
 	}
 	if photo.Status == "" {
+		return Photo{}, false, nil
+	}
+	return photo, true, nil
+}
+
+func (s *DynamoStore) GetPhoto(ctx context.Context, albumID, photoID string) (Photo, bool, error) {
+	photo, ok, err := s.LookupPhoto(ctx, albumID, photoID)
+	if err != nil {
+		return Photo{}, false, err
+	}
+	if !ok || photo.Status == statusDeleted {
 		return Photo{}, false, nil
 	}
 	return photo, true, nil
@@ -200,6 +211,39 @@ func (s *DynamoStore) MarkPhotoFailed(ctx context.Context, albumID, photoID, rea
 		return nil
 	}
 	return err
+}
+
+func (s *DynamoStore) MarkPhotoDeleted(ctx context.Context, albumID, photoID string) (Photo, bool, error) {
+	out, err := s.client.UpdateItem(ctx, &dynamodb.UpdateItemInput{
+		TableName: aws.String(s.photosTable),
+		Key: map[string]types.AttributeValue{
+			"album_id": avS(albumID),
+			"photo_id": avS(photoID),
+		},
+		UpdateExpression:    aws.String("SET #status = :deleted, #updated_at = :updated_at"),
+		ConditionExpression: aws.String("attribute_exists(album_id) AND attribute_exists(photo_id)"),
+		ExpressionAttributeNames: map[string]string{
+			"#status":     "status",
+			"#updated_at": "updated_at",
+		},
+		ExpressionAttributeValues: map[string]types.AttributeValue{
+			":deleted":    avS(statusDeleted),
+			":updated_at": avS(time.Now().UTC().Format(time.RFC3339Nano)),
+		},
+		ReturnValues: types.ReturnValueAllNew,
+	})
+	if isConditionalCheckFailed(err) {
+		return Photo{}, false, nil
+	}
+	if err != nil {
+		return Photo{}, false, err
+	}
+
+	photo, err := photoFromItem(out.Attributes)
+	if err != nil {
+		return Photo{}, false, err
+	}
+	return photo, true, nil
 }
 
 func (s *DynamoStore) DeletePhotoRecord(ctx context.Context, albumID, photoID string) error {

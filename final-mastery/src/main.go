@@ -4,6 +4,9 @@ import (
 	"context"
 	"errors"
 	"log"
+	"net"
+	"net/http"
+	"time"
 
 	"github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/service/dynamodb"
@@ -26,9 +29,28 @@ func main() {
 		log.Fatalf("failed to load AWS config: %v", err)
 	}
 
-	ddbClient := dynamodb.NewFromConfig(awsCfg)
-	s3Client := s3.NewFromConfig(awsCfg)
-	sqsClient := sqs.NewFromConfig(awsCfg)
+	httpClient := &http.Client{
+		Transport: &http.Transport{
+			MaxIdleConns:        500,
+			MaxIdleConnsPerHost: 500,
+			IdleConnTimeout:     90 * time.Second,
+			TLSHandshakeTimeout: 5 * time.Second,
+			DialContext: (&net.Dialer{
+				Timeout:   5 * time.Second,
+				KeepAlive: 30 * time.Second,
+			}).DialContext,
+		},
+	}
+
+	ddbClient := dynamodb.NewFromConfig(awsCfg, func(o *dynamodb.Options) {
+		o.HTTPClient = httpClient
+	})
+	s3Client := s3.NewFromConfig(awsCfg, func(o *s3.Options) {
+		o.HTTPClient = httpClient
+	})
+	sqsClient := sqs.NewFromConfig(awsCfg, func(o *sqs.Options) {
+		o.HTTPClient = httpClient
+	})
 
 	store := NewDynamoStore(ddbClient, cfg.AlbumsTable, cfg.PhotosTable)
 	storage := NewS3PhotoStorage(s3Client, cfg.PhotosBucket, cfg.PresignTTL)
@@ -44,7 +66,14 @@ func main() {
 	default:
 		app := NewApp(store, storage, queue)
 		addr := ":" + cfg.Port
-		log.Printf("album-store api starting addr=%s albums_table=%s photos_table=%s bucket=%s", addr, cfg.AlbumsTable, cfg.PhotosTable, cfg.PhotosBucket)
+		log.Printf(
+			"album-store api starting addr=%s albums_table=%s photos_table=%s bucket=%s queue_url=%s",
+			addr,
+			cfg.AlbumsTable,
+			cfg.PhotosTable,
+			cfg.PhotosBucket,
+			cfg.PhotoQueueURL,
+		)
 		if err := app.Router().Run(addr); err != nil {
 			log.Fatalf("server failed: %v", err)
 		}

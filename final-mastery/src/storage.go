@@ -24,8 +24,8 @@ func NewS3PhotoStorage(client *s3.Client, bucket string, ttl time.Duration) *S3P
 	return &S3PhotoStorage{
 		client: client,
 		uploader: manager.NewUploader(client, func(u *manager.Uploader) {
-			u.PartSize = 8 * 1024 * 1024
-			u.Concurrency = 2
+			u.PartSize = 5 * 1024 * 1024
+			u.Concurrency = 10
 		}),
 		presign: s3.NewPresignClient(client),
 		bucket:  bucket,

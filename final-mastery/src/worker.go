@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"log"
+	"sync"
 	"time"
 )
 
@@ -35,45 +36,47 @@ func (w *Worker) Run(ctx context.Context) error {
 		jobs, err := w.queue.ReceivePhotoJobs(ctx, w.batchSize, w.waitSeconds)
 		if err != nil {
 			log.Printf("receive photo jobs failed: %v", err)
-			time.Sleep(2 * time.Second)
+			time.Sleep(1 * time.Second)
 			continue
 		}
+
+		var wg sync.WaitGroup
 		for _, queued := range jobs {
 			if queued.DecodeErr != nil {
 				log.Printf("dropping invalid photo job receipt_handle=%s err=%v", queued.ReceiptHandle, queued.DecodeErr)
 				_ = w.queue.DeletePhotoJob(ctx, queued.ReceiptHandle)
 				continue
 			}
-			if err := w.process(ctx, queued.Job); err != nil {
-				log.Printf("process photo job failed album_id=%s photo_id=%s err=%v", queued.Job.AlbumID, queued.Job.PhotoID, err)
-				continue
-			}
-			if err := w.queue.DeletePhotoJob(ctx, queued.ReceiptHandle); err != nil {
-				log.Printf("delete photo job failed receipt_handle=%s err=%v", queued.ReceiptHandle, err)
-			}
+			wg.Add(1)
+			go func(q QueuedPhotoJob) {
+				defer wg.Done()
+				if err := w.process(ctx, q.Job); err != nil {
+					log.Printf("process photo job failed album_id=%s photo_id=%s err=%v", q.Job.AlbumID, q.Job.PhotoID, err)
+					return
+				}
+				if err := w.queue.DeletePhotoJob(ctx, q.ReceiptHandle); err != nil {
+					log.Printf("delete photo job failed receipt_handle=%s err=%v", q.ReceiptHandle, err)
+				}
+			}(queued)
 		}
+		wg.Wait()
 	}
 }
 
 func (w *Worker) process(ctx context.Context, job PhotoJob) error {
-	if job.AlbumID == "" || job.PhotoID == "" || job.S3Key == "" {
+	if job.AlbumID == "" || job.PhotoID == "" {
 		return nil
 	}
 
-	_, ok, err := w.store.GetPhoto(ctx, job.AlbumID, job.PhotoID)
+	photo, ok, err := w.store.GetPhoto(ctx, job.AlbumID, job.PhotoID)
 	if err != nil {
 		return err
 	}
 	if !ok {
 		return nil
 	}
-
-	exists, err := w.storage.Exists(ctx, job.S3Key)
-	if err != nil {
-		return err
-	}
-	if !exists {
-		return w.store.MarkPhotoFailed(ctx, job.AlbumID, job.PhotoID, "s3 object missing")
+	if photo.Status != statusProcessing {
+		return nil
 	}
 
 	return w.store.MarkPhotoCompleted(ctx, job.AlbumID, job.PhotoID)

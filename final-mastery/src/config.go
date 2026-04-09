@@ -13,7 +13,7 @@ const (
 	defaultPort              = "8080"
 	defaultPresignTTLSeconds = 86400
 	defaultWorkerBatchSize   = 10
-	defaultWorkerWaitSeconds = 20
+	defaultWorkerWaitSeconds = 5
 )
 
 func loadRuntimeConfig() RuntimeConfig {

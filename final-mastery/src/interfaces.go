@@ -11,9 +11,11 @@ type Store interface {
 	ListAlbums(ctx context.Context) ([]Album, error)
 	NextPhotoSeq(ctx context.Context, albumID string) (int64, error)
 	PutPhotoProcessing(ctx context.Context, photo Photo) error
+	LookupPhoto(ctx context.Context, albumID, photoID string) (Photo, bool, error)
 	GetPhoto(ctx context.Context, albumID, photoID string) (Photo, bool, error)
 	MarkPhotoCompleted(ctx context.Context, albumID, photoID string) error
 	MarkPhotoFailed(ctx context.Context, albumID, photoID, reason string) error
+	MarkPhotoDeleted(ctx context.Context, albumID, photoID string) (Photo, bool, error)
 	DeletePhotoRecord(ctx context.Context, albumID, photoID string) error
 }
 
