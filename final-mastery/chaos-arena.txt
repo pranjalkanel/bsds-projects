@@ -44,3 +44,60 @@ curl http://chaosarena-alb-938452724.us-west-2.elb.amazonaws.com/runs/20260409T0
 {"run_id":"20260409T012949Z_1739c0fb-67a4-4715-837a-d10f13f581e0","email":"kanel.p@northeastern.edu","nickname":"smallpux","contract":"v1-album-store","status":"completed","early_exit":false,"score":144,"base_url":"http://final-mastery-album-store-alb-1460684061.us-west-2.elb.amazonaws.com","started_at":"2026-04-09T01:29:49.487483494Z","completed_at":"2026-04-09T01:32:30.850802355Z","scenarios":[{"name":"S1_HEALTH_CHECK","status":"PASSED","points_awarded":5,"duration_ms":4,"metrics":{"duration_ms":0}},{"name":"HEALTH_PROBE_AFTER_S1","status":"PASSED","points_awarded":0,"duration_ms":3,"metrics":{"duration_ms":0}},{"name":"S2_ALBUM_CREATE_READ","status":"PASSED","points_awarded":15,"duration_ms":69,"metrics":{"duration_ms":69}},{"name":"HEALTH_PROBE_AFTER_S2","status":"PASSED","points_awarded":0,"duration_ms":2,"metrics":{"duration_ms":0}},{"name":"S3_PHOTO_UPLOAD_ASYNC","status":"PASSED","points_awarded":20,"duration_ms":2086,"metrics":{"duration_ms":2086}},{"name":"HEALTH_PROBE_AFTER_S3","status":"PASSED","points_awarded":0,"duration_ms":1,"metrics":{"duration_ms":0}},{"name":"S4_PHOTO_DELETE","status":"PASSED","points_awarded":10,"duration_ms":2125,"metrics":{"duration_ms":2125}},{"name":"HEALTH_PROBE_AFTER_S4","status":"PASSED","points_awarded":0,"duration_ms":1,"metrics":{"duration_ms":0}},{"name":"S5_LIST_ALBUMS","status":"PASSED","points_awarded":10,"duration_ms":3995,"metrics":{"duration_ms":3995}},{"name":"HEALTH_PROBE_AFTER_S5","status":"PASSED","points_awarded":0,"duration_ms":1,"metrics":{"duration_ms":0}},{"name":"S6_STRICT_HEALTH","status":"PASSED","points_awarded":5,"duration_ms":3,"metrics":{"duration_ms":0}},{"name":"HEALTH_PROBE_AFTER_S6","status":"PASSED","points_awarded":0,"duration_ms":1,"metrics":{"duration_ms":0}},{"name":"S7_DOUBLE_DELETE","status":"PASSED","points_awarded":10,"duration_ms":2073,"metrics":{"duration_ms":2073}},{"name":"HEALTH_PROBE_AFTER_S7","status":"PASSED","points_awarded":0,"duration_ms":1,"metrics":{"duration_ms":0}},{"name":"S8_CONCURRENT_DELETES_SAME_PHOTO","status":"PASSED","points_awarded":10,"duration_ms":2153,"metrics":{"duration_ms":2153}},{"name":"HEALTH_PROBE_AFTER_S8","status":"PASSED","points_awarded":0,"duration_ms":45,"metrics":{"duration_ms":0}},{"name":"S9_DELETE_BEFORE_COMPLETE","status":"PASSED","points_awarded":10,"duration_ms":31090,"metrics":{"duration_ms":31090}},{"name":"HEALTH_PROBE_AFTER_S9","status":"PASSED","points_awarded":0,"duration_ms":1,"metrics":{"duration_ms":0}},{"name":"S10_PER_ALBUM_SEQ_NUMBER","status":"PASSED","points_awarded":15,"duration_ms":1828,"metrics":{"duration_ms":1828}},{"name":"HEALTH_PROBE_AFTER_S10","status":"PASSED","points_awarded":0,"duration_ms":1,"metrics":{"duration_ms":0}},{"name":"S11_CONCURRENT_CREATES_LOAD","status":"PASSED","points_awarded":7,"duration_ms":35463,"metrics":{"duration_ms":35463,"p95_ms":273,"p99_ms":378}},{"name":"HEALTH_PROBE_AFTER_S11","status":"PASSED","points_awarded":0,"duration_ms":1,"metrics":{"duration_ms":0}},{"name":"S12_CONCURRENT_PHOTOS_LOAD","status":"PASSED","points_awarded":3,"duration_ms":15548,"metrics":{"duration_ms":15548,"p95_ms":9902,"p99_ms":10212}},{"name":"HEALTH_PROBE_AFTER_S12","status":"PASSED","points_awarded":0,"duration_ms":1,"metrics":{"duration_ms":0}},{"name":"S13_MIXED_READWRITE_LOAD","status":"PASSED","points_awarded":8,"duration_ms":14103,"metrics":{"duration_ms":14103,"p95_ms":99,"p99_ms":181}},{"name":"HEALTH_PROBE_AFTER_S13","status":"PASSED","points_awarded":0,"duration_ms":1,"metrics":{"duration_ms":0}},{"name":"S14_MIXED_FULL_LOAD","status":"PASSED","points_awarded":6,"duration_ms":35089,"metrics":{"duration_ms":35089,"p95_ms":230,"p99_ms":307,"extra":{"meta_score":5,"upload_error_rate_pct":0,"upload_p95_ms":34213,"upload_p99_ms":34673,"upload_score":1}}},{"name":"HEALTH_PROBE_AFTER_S14","status":"PASSED","points_awarded":0,"duration_ms":1,"metrics":{"duration_ms":0}},{"name":"S15_LARGE_PAYLOAD_LOAD","status":"PASSED","points_awarded":10,"duration_ms":15612,"metrics":{"duration_ms":15612,"p95_ms":7643,"p99_ms":7643,"extra":{"accept_p95_ms":7643,"accept_p99_ms":7643,"accept_score":6,"complete_error_rate_pct":0,"complete_p95_ms":13980,"complete_p99_ms":13980,"complete_score":4}}}]}
 
 6th rodeo
+
+curl http://chaosarena-alb-938452724.us-west-2.elb.amazonaws.com/runs/20260409T024233Z_649555f8-0a0f-4caf-a5c8-89a66e1ba79a
+curl http://chaosarena-alb-938452724.us-west-2.elb.amazonaws.com/runs/20260409T024920Z_d6a33342-eea2-442f-abd9-502b5770ba8b
+curl http://chaosarena-alb-938452724.us-west-2.elb.amazonaws.com/runs/20260409T030354Z_e98a7c19-534a-482e-aef3-aa5187aab491
+curl http://chaosarena-alb-938452724.us-west-2.elb.amazonaws.com/runs/20260409T032114Z_73917fd7-0267-45de-bda9-01d41d39a668
+curl http://chaosarena-alb-938452724.us-west-2.elb.amazonaws.com/runs/20260409T032916Z_7cf03728-b32d-44ca-bb77-938a26fe1c18
+curl http://chaosarena-alb-938452724.us-west-2.elb.amazonaws.com/runs/20260409T034046Z_98d64922-fd4b-42cd-bac0-ecf3aacf72d2
+
+7th rodeo (mixed task defs fixed, pg scan fix validated)
+run_id=20260409T024233Z_649555f8-0a0f-4caf-a5c8-89a66e1ba79a
+score=20
+critical_fail=S3_PHOTO_UPLOAD_ASYNC (GET photo 500 due timestamptz scan bug)
+
+8th rodeo (post fix baseline)
+run_id=20260409T024920Z_d6a33342-eea2-442f-abd9-502b5770ba8b
+score=163
+S12=8 (p95=3849ms) S15=0 (complete_error_rate=100%)
+
+9th rodeo (streaming upload baseline)
+run_id=20260409T030354Z_e98a7c19-534a-482e-aef3-aa5187aab491
+score=173
+S12=7 (p95=4273ms) S15=11 (accept_p95=9660ms complete_p95=9913ms)
+
+10th rodeo (multipart tuning 8MBx6 global)
+run_id=20260409T032114Z_73917fd7-0267-45de-bda9-01d41d39a668
+score=172
+S12=5 (p95=6135ms) S15=12 (accept_p95=8210ms complete_p95=8560ms)
+
+11th rodeo (adaptive tuning attempt)
+run_id=20260409T032916Z_7cf03728-b32d-44ca-bb77-938a26fe1c18
+score=169
+S12=5 (p95=6402ms) S15=9 (accept_p95=11272ms complete_p95=11543ms)
+
+12th rodeo (disk-backed async upload attempt)
+run_id=20260409T034046Z_98d64922-fd4b-42cd-bac0-ecf3aacf72d2
+score=171
+S12=7 (p95=4348ms) S15=9 (accept_p95=10186ms complete_p95=12558ms)
+
+13th rodeo (conditional no-disk pipeline for large uploads)
+run_id=20260409T040255Z_c4edd827-0562-4d2e-abc7-29593b3ba608
+score=173
+S12=7 (p95=4197ms) S15=11 (accept_p95=8345ms complete_p95=10839ms)
+
+14th rodeo (large-upload multipart profile 8MBx6; rolled back)
+run_id=20260409T041054Z_be53562e-79ff-436b-b1bd-d8faf6c8064b
+score=172
+S12=7 (p95=4159ms) S15=10 (accept_p95=9349ms complete_p95=11358ms)
+
+curl http://chaosarena-alb-938452724.us-west-2.elb.amazonaws.com/runs/20260409T040255Z_c4edd827-0562-4d2e-abc7-29593b3ba608
+curl http://chaosarena-alb-938452724.us-west-2.elb.amazonaws.com/runs/20260409T041054Z_be53562e-79ff-436b-b1bd-d8faf6c8064b
+
+15th rodeo (multipart session + bounded parallel big uploads + delete-safe abort)
+run_id=20260409T043420Z_395b1043-0073-49df-ace8-b7a4a3152c73
+score=172
+S12=7 (p95=4272ms) S15=10 (accept_p95=8266ms complete_p95=12372ms)
+
+curl http://chaosarena-alb-938452724.us-west-2.elb.amazonaws.com/runs/20260409T043420Z_395b1043-0073-49df-ace8-b7a4a3152c73

@@ -1,16 +1,27 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
 	"io"
 	"log"
 	"net/http"
+	"sort"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/gin-gonic/gin"
+)
+
+const (
+	pipelinedUploadThresholdBytes int64 = 64 * 1024 * 1024
+	largeMultipartPartSizeBytes   int64 = 8 * 1024 * 1024
+	perUploadMultipartWorkers           = 3
+	maxConcurrentLargeUploads           = 4
+	maxGlobalMultipartPartUploads       = 12
 )
 
 func (a *App) health(c *gin.Context) {
@@ -109,25 +120,228 @@ func (a *App) uploadPhoto(c *gin.Context) {
 		return
 	}
 
-	// Stream directly from request body to S3 to avoid a second full-data transfer
-	// and large in-memory buffers for big payloads.
-	if err := a.storage.Upload(c.Request.Context(), key, body, contentType); err != nil {
-		log.Printf("streaming s3 upload failed album_id=%s photo_id=%s err=%v", albumID, photoID, err)
+	if !shouldPipelineUpload(c.Request.ContentLength) {
+		if err := a.storage.Upload(c.Request.Context(), key, body, contentType); err != nil {
+			log.Printf("streaming s3 upload failed album_id=%s photo_id=%s err=%v", albumID, photoID, err)
+			_ = a.store.MarkPhotoFailed(context.Background(), albumID, photoID, "upload failed")
+			writeError(c, http.StatusInternalServerError, "internal error")
+			return
+		}
+
+		c.JSON(http.StatusAccepted, PhotoAccepted{PhotoID: photoID, Seq: seq, Status: statusProcessing})
+
+		a.wg.Add(1)
+		go a.markCompletedAsync(albumID, photoID)
+		return
+	}
+
+	reader, writer := io.Pipe()
+
+	a.wg.Add(1)
+	go a.processLargeUploadStream(albumID, photoID, key, contentType, reader)
+
+	if _, err := io.Copy(writer, body); err != nil {
+		_ = writer.CloseWithError(err)
+		log.Printf("stream request to uploader failed album_id=%s photo_id=%s err=%v", albumID, photoID, err)
+		_ = a.store.MarkPhotoFailed(context.Background(), albumID, photoID, "upload failed")
+		writeError(c, http.StatusBadRequest, "invalid request")
+		return
+	}
+	if err := writer.Close(); err != nil {
+		log.Printf("close upload writer failed album_id=%s photo_id=%s err=%v", albumID, photoID, err)
 		_ = a.store.MarkPhotoFailed(context.Background(), albumID, photoID, "upload failed")
 		writeError(c, http.StatusInternalServerError, "internal error")
 		return
 	}
 
-	// Keep API semantics asynchronous: acknowledge first, then finalize status.
 	c.JSON(http.StatusAccepted, PhotoAccepted{PhotoID: photoID, Seq: seq, Status: statusProcessing})
+}
 
-	a.wg.Add(1)
-	go func() {
-		defer a.wg.Done()
-		if err := a.store.MarkPhotoCompleted(context.Background(), albumID, photoID); err != nil {
-			log.Printf("mark completed failed album_id=%s photo_id=%s err=%v", albumID, photoID, err)
-		}
+func shouldPipelineUpload(contentLength int64) bool {
+	return contentLength >= pipelinedUploadThresholdBytes
+}
+
+func (a *App) markCompletedAsync(albumID, photoID string) {
+	defer a.wg.Done()
+	if err := a.store.MarkPhotoCompleted(context.Background(), albumID, photoID); err != nil {
+		log.Printf("mark completed failed album_id=%s photo_id=%s err=%v", albumID, photoID, err)
+	}
+}
+
+func (a *App) processLargeUploadStream(albumID, photoID, key, contentType string, body *io.PipeReader) {
+	defer a.wg.Done()
+	defer body.Close()
+	a.largeUploadSlots <- struct{}{}
+	defer func() {
+		<-a.largeUploadSlots
 	}()
+
+	ctx := context.Background()
+
+	uploadID, err := a.storage.StartMultipartUpload(ctx, key, contentType)
+	if err != nil {
+		log.Printf("start multipart upload failed album_id=%s photo_id=%s err=%v", albumID, photoID, err)
+		a.markPhotoFailedUnlessDeleted(ctx, albumID, photoID, "upload failed")
+		return
+	}
+
+	updated, err := a.store.SetPhotoUploadID(ctx, albumID, photoID, uploadID)
+	if err != nil {
+		log.Printf("persist upload id failed album_id=%s photo_id=%s err=%v", albumID, photoID, err)
+		_ = a.storage.AbortMultipartUpload(ctx, key, uploadID)
+		a.markPhotoFailedUnlessDeleted(ctx, albumID, photoID, "upload failed")
+		return
+	}
+	if !updated {
+		_ = a.storage.AbortMultipartUpload(ctx, key, uploadID)
+		return
+	}
+
+	parts, err := a.uploadMultipartParts(ctx, key, uploadID, body)
+	if err != nil {
+		if !isMultipartUploadGone(err) {
+			log.Printf("multipart part upload failed album_id=%s photo_id=%s err=%v", albumID, photoID, err)
+		}
+		_ = a.storage.AbortMultipartUpload(ctx, key, uploadID)
+		a.markPhotoFailedUnlessDeleted(ctx, albumID, photoID, "upload failed")
+		return
+	}
+
+	latest, ok, err := a.store.LookupPhoto(ctx, albumID, photoID)
+	if err != nil {
+		log.Printf("lookup before multipart completion failed album_id=%s photo_id=%s err=%v", albumID, photoID, err)
+		_ = a.storage.AbortMultipartUpload(ctx, key, uploadID)
+		a.markPhotoFailedUnlessDeleted(ctx, albumID, photoID, "upload failed")
+		return
+	}
+	if !ok || latest.Status == statusDeleted {
+		_ = a.storage.AbortMultipartUpload(ctx, key, uploadID)
+		return
+	}
+
+	if err := a.storage.CompleteMultipartUpload(ctx, key, uploadID, parts); err != nil {
+		latest, ok, lookupErr := a.store.LookupPhoto(ctx, albumID, photoID)
+		if lookupErr == nil && (!ok || latest.Status == statusDeleted) && isMultipartUploadGone(err) {
+			return
+		}
+		log.Printf("complete multipart upload failed album_id=%s photo_id=%s err=%v", albumID, photoID, err)
+		_ = a.storage.AbortMultipartUpload(ctx, key, uploadID)
+		a.markPhotoFailedUnlessDeleted(ctx, albumID, photoID, "upload failed")
+		return
+	}
+
+	latest, ok, err = a.store.LookupPhoto(ctx, albumID, photoID)
+	if err != nil {
+		log.Printf("lookup photo after multipart completion failed album_id=%s photo_id=%s err=%v", albumID, photoID, err)
+		return
+	}
+	if !ok || latest.Status == statusDeleted {
+		if err := a.storage.Delete(ctx, key); err != nil {
+			log.Printf("cleanup completed object failed album_id=%s photo_id=%s key=%s err=%v", albumID, photoID, key, err)
+		}
+		return
+	}
+
+	if err := a.store.MarkPhotoCompleted(ctx, albumID, photoID); err != nil {
+		log.Printf("bg mark completed failed album_id=%s photo_id=%s err=%v", albumID, photoID, err)
+	}
+}
+
+func (a *App) uploadMultipartParts(ctx context.Context, key, uploadID string, body io.Reader) ([]UploadedPart, error) {
+	type partJob struct {
+		number int32
+		data   []byte
+	}
+
+	jobs := make(chan partJob, perUploadMultipartWorkers)
+
+	var (
+		wg            sync.WaitGroup
+		mu            sync.Mutex
+		parts         []UploadedPart
+		firstErr      error
+		partsProduced int
+	)
+
+	for i := 0; i < perUploadMultipartWorkers; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for job := range jobs {
+				a.partUploadSlots <- struct{}{}
+				part, err := a.storage.UploadMultipartPart(ctx, key, uploadID, job.number, bytes.NewReader(job.data))
+				<-a.partUploadSlots
+
+				mu.Lock()
+				if err != nil && firstErr == nil {
+					firstErr = err
+				}
+				if err == nil {
+					parts = append(parts, part)
+				}
+				mu.Unlock()
+			}
+		}()
+	}
+
+	partNumber := int32(1)
+	for {
+		buf := make([]byte, largeMultipartPartSizeBytes)
+		n, err := io.ReadFull(body, buf)
+		if errors.Is(err, io.EOF) {
+			break
+		}
+		if errors.Is(err, io.ErrUnexpectedEOF) {
+			if n > 0 {
+				jobs <- partJob{number: partNumber, data: buf[:n]}
+				partsProduced++
+			}
+			break
+		}
+		if err != nil {
+			close(jobs)
+			wg.Wait()
+			return nil, err
+		}
+
+		jobs <- partJob{number: partNumber, data: buf[:n]}
+		partsProduced++
+		partNumber++
+	}
+
+	close(jobs)
+	wg.Wait()
+
+	if partsProduced == 0 {
+		return nil, errors.New("empty upload body")
+	}
+
+	mu.Lock()
+	defer mu.Unlock()
+	if firstErr != nil {
+		return nil, firstErr
+	}
+	if len(parts) != partsProduced {
+		return nil, errors.New("multipart upload produced incomplete parts")
+	}
+
+	sort.Slice(parts, func(i, j int) bool {
+		return parts[i].PartNumber < parts[j].PartNumber
+	})
+	return parts, nil
+}
+
+func (a *App) markPhotoFailedUnlessDeleted(ctx context.Context, albumID, photoID, reason string) {
+	photo, ok, err := a.store.LookupPhoto(ctx, albumID, photoID)
+	if err != nil {
+		log.Printf("lookup before marking failed failed album_id=%s photo_id=%s err=%v", albumID, photoID, err)
+	}
+	if ok && photo.Status == statusDeleted {
+		return
+	}
+	if err := a.store.MarkPhotoFailed(ctx, albumID, photoID, reason); err != nil {
+		log.Printf("mark failed failed album_id=%s photo_id=%s err=%v", albumID, photoID, err)
+	}
 }
 
 func (a *App) getPhoto(c *gin.Context) {
@@ -174,6 +388,12 @@ func (a *App) deletePhoto(c *gin.Context) {
 	if !ok {
 		c.Status(http.StatusNoContent)
 		return
+	}
+
+	if photo.UploadID != "" {
+		if err := a.storage.AbortMultipartUpload(ctx, photo.S3Key, photo.UploadID); err != nil {
+			log.Printf("abort multipart upload failed album_id=%s photo_id=%s upload_id=%s err=%v", albumID, photoID, photo.UploadID, err)
+		}
 	}
 
 	if photo.S3Key != "" {

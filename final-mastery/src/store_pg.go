@@ -39,11 +39,15 @@ CREATE TABLE IF NOT EXISTS photos (
     seq BIGINT NOT NULL,
     status TEXT NOT NULL DEFAULT 'processing',
     s3_key TEXT NOT NULL DEFAULT '',
+    upload_id TEXT NOT NULL DEFAULT '',
     failure_reason TEXT NOT NULL DEFAULT '',
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     PRIMARY KEY (album_id, photo_id)
-);`
+);
+
+ALTER TABLE photos
+    ADD COLUMN IF NOT EXISTS upload_id TEXT NOT NULL DEFAULT '';`
 	_, err := s.pool.Exec(ctx, ddl)
 	return err
 }
@@ -116,11 +120,11 @@ func (s *PostgresStore) PutPhotoProcessing(ctx context.Context, photo Photo) err
 	}
 
 	tag, err := s.pool.Exec(ctx,
-		`INSERT INTO photos (album_id, photo_id, seq, status, s3_key, created_at, updated_at)
-		 VALUES ($1, $2, $3, $4, $5, $6, $7)
+		`INSERT INTO photos (album_id, photo_id, seq, status, s3_key, upload_id, created_at, updated_at)
+		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
 		 ON CONFLICT (album_id, photo_id) DO NOTHING`,
 		photo.AlbumID, photo.PhotoID, photo.Seq, statusProcessing,
-		photo.S3Key, photo.CreatedAt, photo.UpdatedAt,
+		photo.S3Key, "", photo.CreatedAt, photo.UpdatedAt,
 	)
 	if err != nil {
 		return err
@@ -131,15 +135,28 @@ func (s *PostgresStore) PutPhotoProcessing(ctx context.Context, photo Photo) err
 	return nil
 }
 
+func (s *PostgresStore) SetPhotoUploadID(ctx context.Context, albumID, photoID, uploadID string) (bool, error) {
+	tag, err := s.pool.Exec(ctx,
+		`UPDATE photos SET upload_id = $1, updated_at = $2
+		 WHERE album_id = $3 AND photo_id = $4 AND status = $5`,
+		uploadID, time.Now().UTC().Format(time.RFC3339Nano),
+		albumID, photoID, statusProcessing,
+	)
+	if err != nil {
+		return false, err
+	}
+	return tag.RowsAffected() > 0, nil
+}
+
 func (s *PostgresStore) LookupPhoto(ctx context.Context, albumID, photoID string) (Photo, bool, error) {
 	var p Photo
 	var createdAt time.Time
 	var updatedAt time.Time
 	err := s.pool.QueryRow(ctx,
-		`SELECT album_id, photo_id, seq, status, s3_key, created_at, updated_at
+		`SELECT album_id, photo_id, seq, status, s3_key, upload_id, created_at, updated_at
 		 FROM photos WHERE album_id = $1 AND photo_id = $2`,
 		albumID, photoID,
-	).Scan(&p.AlbumID, &p.PhotoID, &p.Seq, &p.Status, &p.S3Key, &createdAt, &updatedAt)
+	).Scan(&p.AlbumID, &p.PhotoID, &p.Seq, &p.Status, &p.S3Key, &p.UploadID, &createdAt, &updatedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Photo{}, false, nil
 	}
@@ -167,7 +184,7 @@ func (s *PostgresStore) GetPhoto(ctx context.Context, albumID, photoID string) (
 
 func (s *PostgresStore) MarkPhotoCompleted(ctx context.Context, albumID, photoID string) error {
 	_, err := s.pool.Exec(ctx,
-		`UPDATE photos SET status = $1, updated_at = $2
+		`UPDATE photos SET status = $1, upload_id = '', updated_at = $2
 		 WHERE album_id = $3 AND photo_id = $4 AND status = $5`,
 		statusCompleted, time.Now().UTC().Format(time.RFC3339Nano),
 		albumID, photoID, statusProcessing,
@@ -177,7 +194,7 @@ func (s *PostgresStore) MarkPhotoCompleted(ctx context.Context, albumID, photoID
 
 func (s *PostgresStore) MarkPhotoFailed(ctx context.Context, albumID, photoID, reason string) error {
 	_, err := s.pool.Exec(ctx,
-		`UPDATE photos SET status = $1, failure_reason = $2, updated_at = $3
+		`UPDATE photos SET status = $1, failure_reason = $2, upload_id = '', updated_at = $3
 		 WHERE album_id = $4 AND photo_id = $5 AND status = $6`,
 		statusFailed, reason, time.Now().UTC().Format(time.RFC3339Nano),
 		albumID, photoID, statusProcessing,
@@ -192,10 +209,10 @@ func (s *PostgresStore) MarkPhotoDeleted(ctx context.Context, albumID, photoID s
 	err := s.pool.QueryRow(ctx,
 		`UPDATE photos SET status = $1, updated_at = $2
 		 WHERE album_id = $3 AND photo_id = $4
-		 RETURNING album_id, photo_id, seq, status, s3_key, created_at, updated_at`,
+		 RETURNING album_id, photo_id, seq, status, s3_key, upload_id, created_at, updated_at`,
 		statusDeleted, time.Now().UTC().Format(time.RFC3339Nano),
 		albumID, photoID,
-	).Scan(&p.AlbumID, &p.PhotoID, &p.Seq, &p.Status, &p.S3Key, &createdAt, &updatedAt)
+	).Scan(&p.AlbumID, &p.PhotoID, &p.Seq, &p.Status, &p.S3Key, &p.UploadID, &createdAt, &updatedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Photo{}, false, nil
 	}

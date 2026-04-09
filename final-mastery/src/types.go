@@ -27,8 +27,14 @@ type Photo struct {
 	Status    string `json:"status"`
 	URL       string `json:"url,omitempty"`
 	S3Key     string `json:"-"`
+	UploadID  string `json:"-"`
 	CreatedAt string `json:"-"`
 	UpdatedAt string `json:"-"`
+}
+
+type UploadedPart struct {
+	PartNumber int32
+	ETag       string
 }
 
 type PhotoAccepted struct {

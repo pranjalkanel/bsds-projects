@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"mime/multipart"
 	"net/http"
@@ -226,7 +227,11 @@ func newTestEnv(t *testing.T) testEnv {
 		photos: map[string]Photo{},
 		seq:    map[string]int64{},
 	}
-	storage := &inMemoryStorage{objects: map[string][]byte{}}
+	storage := &inMemoryStorage{
+		objects:     map[string][]byte{},
+		uploadParts: map[string]map[int32][]byte{},
+		uploadKeys:  map[string]string{},
+	}
 	queue := &manualPhotoQueue{
 		store:   store,
 		storage: storage,
@@ -282,8 +287,21 @@ func (s *inMemoryStore) PutPhotoProcessing(_ context.Context, photo Photo) error
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	photo.Status = statusProcessing
+	photo.UploadID = ""
 	s.photos[photo.AlbumID+"/"+photo.PhotoID] = photo
 	return nil
+}
+
+func (s *inMemoryStore) SetPhotoUploadID(_ context.Context, albumID, photoID, uploadID string) (bool, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	photo, ok := s.photos[albumID+"/"+photoID]
+	if !ok || photo.Status != statusProcessing {
+		return false, nil
+	}
+	photo.UploadID = uploadID
+	s.photos[albumID+"/"+photoID] = photo
+	return true, nil
 }
 
 func (s *inMemoryStore) LookupPhoto(_ context.Context, albumID, photoID string) (Photo, bool, error) {
@@ -311,6 +329,7 @@ func (s *inMemoryStore) MarkPhotoCompleted(_ context.Context, albumID, photoID s
 		return nil
 	}
 	photo.Status = statusCompleted
+	photo.UploadID = ""
 	s.photos[albumID+"/"+photoID] = photo
 	return nil
 }
@@ -323,6 +342,7 @@ func (s *inMemoryStore) MarkPhotoFailed(_ context.Context, albumID, photoID, _ s
 		return nil
 	}
 	photo.Status = statusFailed
+	photo.UploadID = ""
 	s.photos[albumID+"/"+photoID] = photo
 	return nil
 }
@@ -347,8 +367,11 @@ func (s *inMemoryStore) DeletePhotoRecord(_ context.Context, albumID, photoID st
 }
 
 type inMemoryStorage struct {
-	mu      sync.Mutex
-	objects map[string][]byte
+	mu          sync.Mutex
+	objects     map[string][]byte
+	uploadParts map[string]map[int32][]byte
+	uploadKeys  map[string]string
+	nextUpload  int64
 }
 
 func (s *inMemoryStorage) Upload(_ context.Context, key string, body io.Reader, _ string) error {
@@ -359,6 +382,59 @@ func (s *inMemoryStorage) Upload(_ context.Context, key string, body io.Reader, 
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.objects[key] = data
+	return nil
+}
+
+func (s *inMemoryStorage) StartMultipartUpload(_ context.Context, key, _ string) (string, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.nextUpload++
+	uploadID := fmt.Sprintf("upload-%d", s.nextUpload)
+	s.uploadParts[uploadID] = map[int32][]byte{}
+	s.uploadKeys[uploadID] = key
+	return uploadID, nil
+}
+
+func (s *inMemoryStorage) UploadMultipartPart(_ context.Context, key, uploadID string, partNumber int32, body io.ReadSeeker) (UploadedPart, error) {
+	data, err := io.ReadAll(body)
+	if err != nil {
+		return UploadedPart{}, err
+	}
+
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	parts, ok := s.uploadParts[uploadID]
+	if !ok || s.uploadKeys[uploadID] != key {
+		return UploadedPart{}, fmt.Errorf("NoSuchUpload")
+	}
+	parts[partNumber] = data
+	return UploadedPart{PartNumber: partNumber, ETag: fmt.Sprintf("etag-%d", partNumber)}, nil
+}
+
+func (s *inMemoryStorage) CompleteMultipartUpload(_ context.Context, key, uploadID string, parts []UploadedPart) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	storedParts, ok := s.uploadParts[uploadID]
+	if !ok || s.uploadKeys[uploadID] != key {
+		return fmt.Errorf("NoSuchUpload")
+	}
+
+	combined := make([]byte, 0)
+	for _, part := range parts {
+		combined = append(combined, storedParts[part.PartNumber]...)
+	}
+
+	s.objects[key] = combined
+	delete(s.uploadParts, uploadID)
+	delete(s.uploadKeys, uploadID)
+	return nil
+}
+
+func (s *inMemoryStorage) AbortMultipartUpload(_ context.Context, _ string, uploadID string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	delete(s.uploadParts, uploadID)
+	delete(s.uploadKeys, uploadID)
 	return nil
 }
 
