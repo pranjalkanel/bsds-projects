@@ -35,7 +35,7 @@ variable "ecs_memory" {
 
 variable "api_min_tasks" {
   type        = number
-  default     = 3
+  default     = 4
   description = "Minimum and initial API ECS task count."
 }
 
@@ -49,12 +49,6 @@ variable "api_target_cpu_percent" {
   type        = number
   default     = 50
   description = "Target average CPU utilization for API autoscaling."
-}
-
-variable "worker_min_tasks" {
-  type        = number
-  default     = 0
-  description = "Minimum and initial worker ECS task count."
 }
 
 variable "scale_out_cooldown" {
@@ -97,7 +91,8 @@ variable "lab_role_name" {
 
 variable "db_instance_class" {
   type        = string
-  default     = "db.t3.micro"
+  default     = "db.t3.small"
+  # Note: if currently t3.medium, terraform will downgrade on next apply
   description = "RDS instance class for PostgreSQL."
 }
 
@@ -126,26 +121,9 @@ variable "photo_bucket_name" {
   description = "Optional globally unique S3 bucket name. Leave empty to derive one from service name, account, and region."
 }
 
-variable "photo_queue_name" {
-  type        = string
-  default     = "final-mastery-photo-processing"
-  description = "SQS queue name for async photo processing jobs."
-}
-
 variable "presign_ttl_seconds" {
   type        = number
   default     = 86400
   description = "S3 GET presigned URL TTL returned for completed photos."
 }
 
-variable "worker_batch_size" {
-  type        = number
-  default     = 10
-  description = "SQS ReceiveMessage max batch size for worker tasks."
-}
-
-variable "worker_wait_seconds" {
-  type        = number
-  default     = 5
-  description = "SQS long-poll wait time for worker tasks."
-}

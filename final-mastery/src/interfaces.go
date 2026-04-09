@@ -14,10 +14,11 @@ type Store interface {
 	SetPhotoUploadID(ctx context.Context, albumID, photoID, uploadID string) (bool, error)
 	LookupPhoto(ctx context.Context, albumID, photoID string) (Photo, bool, error)
 	GetPhoto(ctx context.Context, albumID, photoID string) (Photo, bool, error)
-	MarkPhotoCompleted(ctx context.Context, albumID, photoID string) error
+	MarkPhotoCompleted(ctx context.Context, albumID, photoID string) (bool, error)
 	MarkPhotoFailed(ctx context.Context, albumID, photoID, reason string) error
 	MarkPhotoDeleted(ctx context.Context, albumID, photoID string) (Photo, bool, error)
 	DeletePhotoRecord(ctx context.Context, albumID, photoID string) error
+	PoolStats() string
 }
 
 type PhotoStorage interface {
@@ -31,8 +32,3 @@ type PhotoStorage interface {
 	Exists(ctx context.Context, key string) (bool, error)
 }
 
-type PhotoQueue interface {
-	SendPhotoJob(ctx context.Context, job PhotoJob) error
-	ReceivePhotoJobs(ctx context.Context, maxMessages int32, waitSeconds int32) ([]QueuedPhotoJob, error)
-	DeletePhotoJob(ctx context.Context, receiptHandle string) error
-}

@@ -108,3 +108,15 @@ score=182
 S11=15 (p95=31ms p99=243ms) S12=7 (p95=4565ms) S13=15 (p95=13ms p99=73ms) S14=15 (meta=10 upload_p95=5126ms upload=5) S15=20 (accept_p95=4243ms accept=10 complete_p95=6258ms complete=10)
 
 curl http://chaosarena-alb-938452724.us-west-2.elb.amazonaws.com/runs/20260409T052010Z_76b945bd-0534-432a-a066-c520d2b49960
+
+17th-24th rodeos: experimented with CTE (broke things), pool isolation, 5 tasks, connection tuning.
+Key learnings: CTE caused crash loops + zombie connections. db.t3.micro max_connections ~85 usable.
+Pool isolation works but doesn't help S12. RDS upgrade to t3.small/medium removes connection ceiling.
+
+25th rodeo (4 tasks + single pool 20 conns + db.t3.medium + LookupPhoto skip + least_outstanding_requests ALB)
+run_id=20260409T105445Z_b01017c6-0fd4-45e7-95c4-75856a69132b
+score=183
+S11=15 (p95=18ms) S12=8 (p95=3549ms) S13=15 (p95=6ms) S14=15 (meta=10 upload_p95=4069ms upload=5) S15=20 (accept_p95=3767ms accept=10 complete_p95=5994ms complete=10)
+
+curl http://chaosarena-alb-938452724.us-west-2.elb.amazonaws.com/runs/20260409T104142Z_f0fbcd41-6ffe-4e37-8c88-cc99d15c595a
+curl http://chaosarena-alb-938452724.us-west-2.elb.amazonaws.com/runs/20260409T105445Z_b01017c6-0fd4-45e7-95c4-75856a69132b

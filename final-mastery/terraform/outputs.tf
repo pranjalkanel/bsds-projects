@@ -21,10 +21,6 @@ output "api_service_name" {
   value = aws_ecs_service.api.name
 }
 
-output "worker_service_name" {
-  value = aws_ecs_service.worker.name
-}
-
 output "database_endpoint" {
   value = aws_db_instance.postgres.endpoint
 }
@@ -35,8 +31,4 @@ output "database_name" {
 
 output "photo_bucket_name" {
   value = aws_s3_bucket.photos.bucket
-}
-
-output "photo_queue_url" {
-  value = aws_sqs_queue.photo_processing.url
 }

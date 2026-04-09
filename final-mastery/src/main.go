@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"errors"
 	"log"
 	"net"
 	"net/http"
@@ -11,7 +10,6 @@ import (
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
-	"github.com/aws/aws-sdk-go-v2/service/sqs"
 	"github.com/gin-gonic/gin"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -27,14 +25,14 @@ func main() {
 
 	ctx := context.Background()
 
-	poolConfig, err := pgxpool.ParseConfig(cfg.DatabaseURL)
+	poolCfg, err := pgxpool.ParseConfig(cfg.DatabaseURL)
 	if err != nil {
 		log.Fatalf("failed to parse database URL: %v", err)
 	}
-	poolConfig.MaxConns = 20
-	poolConfig.MinConns = 4
+	poolCfg.MaxConns = 20
+	poolCfg.MinConns = 4
 
-	pool, err := pgxpool.NewWithConfig(ctx, poolConfig)
+	pool, err := pgxpool.NewWithConfig(ctx, poolCfg)
 	if err != nil {
 		log.Fatalf("failed to connect to database: %v", err)
 	}
@@ -69,26 +67,13 @@ func main() {
 	s3Client := s3.NewFromConfig(awsCfg, func(o *s3.Options) {
 		o.HTTPClient = httpClient
 	})
-	sqsClient := sqs.NewFromConfig(awsCfg, func(o *sqs.Options) {
-		o.HTTPClient = httpClient
-	})
 
 	storage := NewS3PhotoStorage(s3Client, cfg.PhotosBucket, cfg.PresignTTL)
-	queue := NewSQSPhotoQueue(sqsClient, cfg.PhotoQueueURL)
 
-	switch cfg.Mode {
-	case "worker":
-		log.Printf("album-store worker starting queue_url=%s batch_size=%d wait_seconds=%d", cfg.PhotoQueueURL, cfg.WorkerBatchSize, cfg.WorkerWaitSeconds)
-		worker := NewWorker(store, storage, queue, cfg.WorkerBatchSize, cfg.WorkerWaitSeconds)
-		if err := worker.Run(ctx); err != nil && !errors.Is(err, context.Canceled) {
-			log.Fatalf("worker stopped: %v", err)
-		}
-	default:
-		app := NewApp(store, storage, queue)
-		addr := ":" + cfg.Port
-		log.Printf("album-store api starting addr=%s bucket=%s queue_url=%s", addr, cfg.PhotosBucket, cfg.PhotoQueueURL)
-		if err := app.Router().Run(addr); err != nil {
-			log.Fatalf("server failed: %v", err)
-		}
+	app := NewApp(store, store, storage)
+	addr := ":" + cfg.Port
+	log.Printf("album-store api starting addr=%s bucket=%s", addr, cfg.PhotosBucket)
+	if err := app.Router().Run(addr); err != nil {
+		log.Fatalf("server failed: %v", err)
 	}
 }

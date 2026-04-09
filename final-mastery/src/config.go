@@ -8,38 +8,28 @@ import (
 )
 
 const (
-	defaultMode              = "api"
 	defaultRegion            = "us-west-2"
 	defaultPort              = "8080"
 	defaultPresignTTLSeconds = 86400
-	defaultWorkerBatchSize   = 10
-	defaultWorkerWaitSeconds = 5
 )
 
 func loadRuntimeConfig() RuntimeConfig {
 	return RuntimeConfig{
-		Mode:              strings.ToLower(getenv("MODE", defaultMode)),
-		Region:            getenv("AWS_REGION", getenv("AWS_DEFAULT_REGION", defaultRegion)),
-		Port:              strings.TrimPrefix(getenv("PORT", defaultPort), ":"),
-		DatabaseURL:       os.Getenv("DATABASE_URL"),
-		PhotosBucket:      os.Getenv("PHOTOS_BUCKET"),
-		PhotoQueueURL:     os.Getenv("PHOTO_QUEUE_URL"),
-		PresignTTL:        time.Duration(getenvInt("PRESIGN_TTL_SECONDS", defaultPresignTTLSeconds)) * time.Second,
-		WorkerBatchSize:   int32(getenvInt("WORKER_BATCH_SIZE", defaultWorkerBatchSize)),
-		WorkerWaitSeconds: int32(getenvInt("WORKER_WAIT_SECONDS", defaultWorkerWaitSeconds)),
+		Region:       getenv("AWS_REGION", getenv("AWS_DEFAULT_REGION", defaultRegion)),
+		Port:         strings.TrimPrefix(getenv("PORT", defaultPort), ":"),
+		DatabaseURL:  os.Getenv("DATABASE_URL"),
+		PhotosBucket: os.Getenv("PHOTOS_BUCKET"),
+		PresignTTL:   time.Duration(getenvInt("PRESIGN_TTL_SECONDS", defaultPresignTTLSeconds)) * time.Second,
 	}
 }
 
 func (c RuntimeConfig) validate() error {
-	missing := make([]string, 0, 4)
+	missing := make([]string, 0, 2)
 	if c.DatabaseURL == "" {
 		missing = append(missing, "DATABASE_URL")
 	}
 	if c.PhotosBucket == "" {
 		missing = append(missing, "PHOTOS_BUCKET")
-	}
-	if c.PhotoQueueURL == "" {
-		missing = append(missing, "PHOTO_QUEUE_URL")
 	}
 	if len(missing) > 0 {
 		return configError("missing required environment variables: " + strings.Join(missing, ", "))

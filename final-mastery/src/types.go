@@ -43,25 +43,10 @@ type PhotoAccepted struct {
 	Status  string `json:"status"`
 }
 
-type PhotoJob struct {
-	AlbumID string `json:"album_id"`
-	PhotoID string `json:"photo_id"`
-}
-
-type QueuedPhotoJob struct {
-	Job           PhotoJob
-	ReceiptHandle string
-	DecodeErr     error
-}
-
 type RuntimeConfig struct {
-	Mode              string
-	Region            string
-	Port              string
-	DatabaseURL       string
-	PhotosBucket      string
-	PhotoQueueURL     string
-	PresignTTL        time.Duration
-	WorkerBatchSize   int32
-	WorkerWaitSeconds int32
+	Region       string
+	Port         string
+	DatabaseURL  string
+	PhotosBucket string
+	PresignTTL   time.Duration
 }

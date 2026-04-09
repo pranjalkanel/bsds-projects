@@ -8,17 +8,17 @@ import (
 
 type App struct {
 	store           Store
+	asyncStore      Store
 	storage         PhotoStorage
-	queue           PhotoQueue
 	wg              sync.WaitGroup
 	partUploadSlots chan struct{}
 }
 
-func NewApp(store Store, storage PhotoStorage, queue PhotoQueue) *App {
+func NewApp(store Store, asyncStore Store, storage PhotoStorage) *App {
 	return &App{
 		store:           store,
+		asyncStore:      asyncStore,
 		storage:         storage,
-		queue:           queue,
 		partUploadSlots: make(chan struct{}, maxGlobalMultipartPartUploads),
 	}
 }

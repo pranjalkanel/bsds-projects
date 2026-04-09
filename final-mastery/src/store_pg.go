@@ -18,6 +18,12 @@ func NewPostgresStore(pool *pgxpool.Pool) *PostgresStore {
 	return &PostgresStore{pool: pool}
 }
 
+func (s *PostgresStore) PoolStats() string {
+	st := s.pool.Stat()
+	return fmt.Sprintf("pool: total=%d acquired=%d idle=%d constructing=%d max=%d",
+		st.TotalConns(), st.AcquiredConns(), st.IdleConns(), st.ConstructingConns(), st.MaxConns())
+}
+
 func (s *PostgresStore) RunMigrations(ctx context.Context) error {
 	ddl := `
 CREATE TABLE IF NOT EXISTS albums (
@@ -182,14 +188,17 @@ func (s *PostgresStore) GetPhoto(ctx context.Context, albumID, photoID string) (
 	return photo, true, nil
 }
 
-func (s *PostgresStore) MarkPhotoCompleted(ctx context.Context, albumID, photoID string) error {
-	_, err := s.pool.Exec(ctx,
+func (s *PostgresStore) MarkPhotoCompleted(ctx context.Context, albumID, photoID string) (bool, error) {
+	tag, err := s.pool.Exec(ctx,
 		`UPDATE photos SET status = $1, upload_id = '', updated_at = $2
 		 WHERE album_id = $3 AND photo_id = $4 AND status = $5`,
 		statusCompleted, time.Now().UTC().Format(time.RFC3339Nano),
 		albumID, photoID, statusProcessing,
 	)
-	return err
+	if err != nil {
+		return false, err
+	}
+	return tag.RowsAffected() > 0, nil
 }
 
 func (s *PostgresStore) MarkPhotoFailed(ctx context.Context, albumID, photoID, reason string) error {

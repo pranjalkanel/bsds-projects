@@ -216,7 +216,6 @@ type testEnv struct {
 	app     *App
 	store   *inMemoryStore
 	storage *inMemoryStorage
-	queue   *manualPhotoQueue
 }
 
 func newTestEnv(t *testing.T) testEnv {
@@ -232,16 +231,11 @@ func newTestEnv(t *testing.T) testEnv {
 		uploadParts: map[string]map[int32][]byte{},
 		uploadKeys:  map[string]string{},
 	}
-	queue := &manualPhotoQueue{
-		store:   store,
-		storage: storage,
-	}
-	app := NewApp(store, storage, queue)
+	app := NewApp(store, store, storage)
 	return testEnv{
 		app:     app,
 		store:   store,
 		storage: storage,
-		queue:   queue,
 	}
 }
 
@@ -275,6 +269,7 @@ func (s *inMemoryStore) ListAlbums(_ context.Context) ([]Album, error) {
 	}
 	return albums, nil
 }
+
 
 func (s *inMemoryStore) NextPhotoSeq(_ context.Context, albumID string) (int64, error) {
 	s.mu.Lock()
@@ -321,17 +316,17 @@ func (s *inMemoryStore) GetPhoto(_ context.Context, albumID, photoID string) (Ph
 	return photo, ok, nil
 }
 
-func (s *inMemoryStore) MarkPhotoCompleted(_ context.Context, albumID, photoID string) error {
+func (s *inMemoryStore) MarkPhotoCompleted(_ context.Context, albumID, photoID string) (bool, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	photo, ok := s.photos[albumID+"/"+photoID]
 	if !ok || photo.Status != statusProcessing {
-		return nil
+		return false, nil
 	}
 	photo.Status = statusCompleted
 	photo.UploadID = ""
 	s.photos[albumID+"/"+photoID] = photo
-	return nil
+	return true, nil
 }
 
 func (s *inMemoryStore) MarkPhotoFailed(_ context.Context, albumID, photoID, _ string) error {
@@ -365,6 +360,8 @@ func (s *inMemoryStore) DeletePhotoRecord(_ context.Context, albumID, photoID st
 	delete(s.photos, albumID+"/"+photoID)
 	return nil
 }
+
+func (s *inMemoryStore) PoolStats() string { return "in-memory" }
 
 type inMemoryStorage struct {
 	mu          sync.Mutex
@@ -456,52 +453,3 @@ func (s *inMemoryStorage) Exists(_ context.Context, key string) (bool, error) {
 	return ok, nil
 }
 
-type manualPhotoQueue struct {
-	store   Store
-	storage PhotoStorage
-
-	mu   sync.Mutex
-	jobs []PhotoJob
-}
-
-func (q *manualPhotoQueue) SendPhotoJob(_ context.Context, job PhotoJob) error {
-	q.mu.Lock()
-	defer q.mu.Unlock()
-	q.jobs = append(q.jobs, job)
-	return nil
-}
-
-func (q *manualPhotoQueue) ReceivePhotoJobs(_ context.Context, _ int32, _ int32) ([]QueuedPhotoJob, error) {
-	q.mu.Lock()
-	defer q.mu.Unlock()
-	out := make([]QueuedPhotoJob, 0, len(q.jobs))
-	for _, job := range q.jobs {
-		out = append(out, QueuedPhotoJob{Job: job, ReceiptHandle: job.PhotoID})
-	}
-	q.jobs = nil
-	return out, nil
-}
-
-func (q *manualPhotoQueue) DeletePhotoJob(context.Context, string) error {
-	return nil
-}
-
-func (q *manualPhotoQueue) RunAll(t *testing.T) {
-	t.Helper()
-
-	jobs, err := q.ReceivePhotoJobs(context.Background(), 10, 0)
-	if err != nil {
-		t.Fatalf("receive photo jobs failed: %v", err)
-	}
-
-	for _, queued := range jobs {
-		if _, ok, err := q.store.GetPhoto(context.Background(), queued.Job.AlbumID, queued.Job.PhotoID); err != nil {
-			t.Fatalf("lookup queued photo failed album_id=%s photo_id=%s err=%v", queued.Job.AlbumID, queued.Job.PhotoID, err)
-		} else if !ok {
-			continue
-		}
-		if err := q.store.MarkPhotoCompleted(context.Background(), queued.Job.AlbumID, queued.Job.PhotoID); err != nil {
-			t.Fatalf("process queued photo failed album_id=%s photo_id=%s err=%v", queued.Job.AlbumID, queued.Job.PhotoID, err)
-		}
-	}
-}

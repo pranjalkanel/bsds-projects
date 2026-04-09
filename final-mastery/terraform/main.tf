@@ -14,7 +14,6 @@ locals {
     { name = "AWS_REGION", value = var.aws_region },
     { name = "DATABASE_URL", value = local.database_url },
     { name = "PHOTOS_BUCKET", value = aws_s3_bucket.photos.bucket },
-    { name = "PHOTO_QUEUE_URL", value = aws_sqs_queue.photo_processing.url },
     { name = "PRESIGN_TTL_SECONDS", value = tostring(var.presign_ttl_seconds) },
   ]
 }
@@ -79,6 +78,26 @@ resource "random_password" "db" {
   override_special = "!#$%^&*()-_=+[]{}|;:,.<>?"
 }
 
+resource "aws_db_parameter_group" "postgres" {
+  name   = "${local.resource_name}-pg-params"
+  family = "postgres16"
+
+  parameter {
+    name  = "tcp_keepalives_idle"
+    value = "60"
+  }
+
+  parameter {
+    name  = "tcp_keepalives_interval"
+    value = "10"
+  }
+
+  parameter {
+    name  = "tcp_keepalives_count"
+    value = "3"
+  }
+}
+
 resource "aws_db_instance" "postgres" {
   identifier              = "${local.resource_name}-db"
   engine                  = "postgres"
@@ -89,6 +108,7 @@ resource "aws_db_instance" "postgres" {
   db_name                 = var.db_name
   username                = var.db_username
   password                = random_password.db.result
+  parameter_group_name    = aws_db_parameter_group.postgres.name
   db_subnet_group_name    = aws_db_subnet_group.postgres.name
   vpc_security_group_ids  = [aws_security_group.rds.id]
   publicly_accessible     = false
@@ -161,13 +181,6 @@ resource "aws_s3_bucket_lifecycle_configuration" "photos" {
   }
 }
 
-resource "aws_sqs_queue" "photo_processing" {
-  name                       = var.photo_queue_name
-  visibility_timeout_seconds = 60
-  message_retention_seconds  = 345600
-  receive_wait_time_seconds  = var.worker_wait_seconds
-}
-
 resource "aws_security_group" "alb" {
   name        = "${local.resource_name}-alb-sg"
   description = "Allow public HTTP traffic to the album store ALB"
@@ -227,6 +240,9 @@ resource "aws_lb_target_group" "api" {
   vpc_id      = data.aws_vpc.default.id
   target_type = "ip"
 
+  load_balancing_algorithm_type = "least_outstanding_requests"
+  deregistration_delay          = 30
+
   health_check {
     path                = var.alb_health_check_path
     interval            = var.alb_health_check_interval
@@ -277,7 +293,6 @@ resource "aws_ecs_task_definition" "api" {
     }]
 
     environment = concat(local.common_environment, [
-      { name = "MODE", value = "api" },
       { name = "PORT", value = tostring(var.container_port) },
     ])
 
@@ -314,48 +329,6 @@ resource "aws_ecs_service" "api" {
   ]
 }
 
-resource "aws_ecs_task_definition" "worker" {
-  family                   = "${local.resource_name}-worker"
-  network_mode             = "awsvpc"
-  requires_compatibilities = ["FARGATE"]
-  cpu                      = "256"
-  memory                   = "512"
-  execution_role_arn       = data.aws_iam_role.lab_role.arn
-  task_role_arn            = data.aws_iam_role.lab_role.arn
-
-  container_definitions = jsonencode([{
-    name      = local.container_name
-    image     = local.image
-    essential = true
-
-    environment = concat(local.common_environment, [
-      { name = "MODE", value = "worker" },
-      { name = "WORKER_BATCH_SIZE", value = tostring(var.worker_batch_size) },
-      { name = "WORKER_WAIT_SECONDS", value = tostring(var.worker_wait_seconds) },
-    ])
-
-    logConfiguration = {
-      logDriver = "awslogs"
-      options   = merge(local.awslogs_options, { "awslogs-stream-prefix" = "ecs-worker" })
-    }
-  }])
-}
-
-resource "aws_ecs_service" "worker" {
-  name            = "${local.resource_name}-worker"
-  cluster         = aws_ecs_cluster.this.id
-  task_definition = aws_ecs_task_definition.worker.arn
-  desired_count   = var.worker_min_tasks
-  launch_type     = "FARGATE"
-
-  network_configuration {
-    subnets          = data.aws_subnets.default.ids
-    security_groups  = [aws_security_group.ecs.id]
-    assign_public_ip = true
-  }
-
-  depends_on = [docker_registry_image.app]
-}
 
 resource "aws_appautoscaling_target" "api" {
   max_capacity       = var.api_max_tasks

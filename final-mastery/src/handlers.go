@@ -43,7 +43,7 @@ func (a *App) putAlbum(c *gin.Context) {
 	}
 
 	if err := a.store.PutAlbum(c.Request.Context(), album); err != nil {
-		log.Printf("put album failed album_id=%s err=%v", albumID, err)
+		log.Printf("put album failed album_id=%s err=%v %s", albumID, err, a.store.PoolStats())
 		writeError(c, http.StatusInternalServerError, "internal error")
 		return
 	}
@@ -96,7 +96,7 @@ func (a *App) uploadPhoto(c *gin.Context) {
 
 	seq, err := a.store.NextPhotoSeq(c.Request.Context(), albumID)
 	if err != nil {
-		log.Printf("next photo seq failed album_id=%s err=%v", albumID, err)
+		log.Printf("next photo seq failed album_id=%s err=%v %s", albumID, err, a.store.PoolStats())
 		writeError(c, http.StatusInternalServerError, "internal error")
 		return
 	}
@@ -114,7 +114,7 @@ func (a *App) uploadPhoto(c *gin.Context) {
 	}
 
 	if err := a.store.PutPhotoProcessing(c.Request.Context(), photo); err != nil {
-		log.Printf("put processing photo failed album_id=%s photo_id=%s err=%v", albumID, photoID, err)
+		log.Printf("put processing photo failed album_id=%s photo_id=%s err=%v %s", albumID, photoID, err, a.store.PoolStats())
 		writeError(c, http.StatusInternalServerError, "internal error")
 		return
 	}
@@ -167,23 +167,17 @@ func (a *App) uploadAndComplete(albumID, photoID, key, contentType string, data 
 
 	if err := a.storage.Upload(ctx, key, bytes.NewReader(data), contentType); err != nil {
 		log.Printf("async s3 upload failed album_id=%s photo_id=%s err=%v", albumID, photoID, err)
-		a.markPhotoFailedUnlessDeleted(ctx, albumID, photoID, "upload failed")
+		a.asyncMarkPhotoFailedUnlessDeleted(ctx, albumID, photoID, "upload failed")
 		return
 	}
 
-	// Check if photo was deleted during upload
-	photo, ok, err := a.store.LookupPhoto(ctx, albumID, photoID)
+	updated, err := a.asyncStore.MarkPhotoCompleted(ctx, albumID, photoID)
 	if err != nil {
-		log.Printf("lookup after async upload failed album_id=%s photo_id=%s err=%v", albumID, photoID, err)
+		log.Printf("mark completed failed album_id=%s photo_id=%s err=%v %s", albumID, photoID, err, a.asyncStore.PoolStats())
 		return
 	}
-	if !ok || photo.Status == statusDeleted {
+	if !updated {
 		_ = a.storage.Delete(ctx, key)
-		return
-	}
-
-	if err := a.store.MarkPhotoCompleted(ctx, albumID, photoID); err != nil {
-		log.Printf("mark completed failed album_id=%s photo_id=%s err=%v", albumID, photoID, err)
 	}
 }
 
@@ -196,15 +190,15 @@ func (a *App) processLargeUploadStream(albumID, photoID, key, contentType string
 	uploadID, err := a.storage.StartMultipartUpload(ctx, key, contentType)
 	if err != nil {
 		log.Printf("start multipart upload failed album_id=%s photo_id=%s err=%v", albumID, photoID, err)
-		a.markPhotoFailedUnlessDeleted(ctx, albumID, photoID, "upload failed")
+		a.asyncMarkPhotoFailedUnlessDeleted(ctx, albumID, photoID, "upload failed")
 		return
 	}
 
-	updated, err := a.store.SetPhotoUploadID(ctx, albumID, photoID, uploadID)
+	updated, err := a.asyncStore.SetPhotoUploadID(ctx, albumID, photoID, uploadID)
 	if err != nil {
 		log.Printf("persist upload id failed album_id=%s photo_id=%s err=%v", albumID, photoID, err)
 		_ = a.storage.AbortMultipartUpload(ctx, key, uploadID)
-		a.markPhotoFailedUnlessDeleted(ctx, albumID, photoID, "upload failed")
+		a.asyncMarkPhotoFailedUnlessDeleted(ctx, albumID, photoID, "upload failed")
 		return
 	}
 	if !updated {
@@ -218,15 +212,15 @@ func (a *App) processLargeUploadStream(albumID, photoID, key, contentType string
 			log.Printf("multipart part upload failed album_id=%s photo_id=%s err=%v", albumID, photoID, err)
 		}
 		_ = a.storage.AbortMultipartUpload(ctx, key, uploadID)
-		a.markPhotoFailedUnlessDeleted(ctx, albumID, photoID, "upload failed")
+		a.asyncMarkPhotoFailedUnlessDeleted(ctx, albumID, photoID, "upload failed")
 		return
 	}
 
-	latest, ok, err := a.store.LookupPhoto(ctx, albumID, photoID)
+	latest, ok, err := a.asyncStore.LookupPhoto(ctx, albumID, photoID)
 	if err != nil {
 		log.Printf("lookup before multipart completion failed album_id=%s photo_id=%s err=%v", albumID, photoID, err)
 		_ = a.storage.AbortMultipartUpload(ctx, key, uploadID)
-		a.markPhotoFailedUnlessDeleted(ctx, albumID, photoID, "upload failed")
+		a.asyncMarkPhotoFailedUnlessDeleted(ctx, albumID, photoID, "upload failed")
 		return
 	}
 	if !ok || latest.Status == statusDeleted {
@@ -235,17 +229,17 @@ func (a *App) processLargeUploadStream(albumID, photoID, key, contentType string
 	}
 
 	if err := a.storage.CompleteMultipartUpload(ctx, key, uploadID, parts); err != nil {
-		latest, ok, lookupErr := a.store.LookupPhoto(ctx, albumID, photoID)
+		latest, ok, lookupErr := a.asyncStore.LookupPhoto(ctx, albumID, photoID)
 		if lookupErr == nil && (!ok || latest.Status == statusDeleted) && isMultipartUploadGone(err) {
 			return
 		}
 		log.Printf("complete multipart upload failed album_id=%s photo_id=%s err=%v", albumID, photoID, err)
 		_ = a.storage.AbortMultipartUpload(ctx, key, uploadID)
-		a.markPhotoFailedUnlessDeleted(ctx, albumID, photoID, "upload failed")
+		a.asyncMarkPhotoFailedUnlessDeleted(ctx, albumID, photoID, "upload failed")
 		return
 	}
 
-	latest, ok, err = a.store.LookupPhoto(ctx, albumID, photoID)
+	latest, ok, err = a.asyncStore.LookupPhoto(ctx, albumID, photoID)
 	if err != nil {
 		log.Printf("lookup photo after multipart completion failed album_id=%s photo_id=%s err=%v", albumID, photoID, err)
 		return
@@ -257,7 +251,7 @@ func (a *App) processLargeUploadStream(albumID, photoID, key, contentType string
 		return
 	}
 
-	if err := a.store.MarkPhotoCompleted(ctx, albumID, photoID); err != nil {
+	if _, err := a.asyncStore.MarkPhotoCompleted(ctx, albumID, photoID); err != nil {
 		log.Printf("bg mark completed failed album_id=%s photo_id=%s err=%v", albumID, photoID, err)
 	}
 }
@@ -355,6 +349,19 @@ func (a *App) markPhotoFailedUnlessDeleted(ctx context.Context, albumID, photoID
 		return
 	}
 	if err := a.store.MarkPhotoFailed(ctx, albumID, photoID, reason); err != nil {
+		log.Printf("mark failed failed album_id=%s photo_id=%s err=%v", albumID, photoID, err)
+	}
+}
+
+func (a *App) asyncMarkPhotoFailedUnlessDeleted(ctx context.Context, albumID, photoID, reason string) {
+	photo, ok, err := a.asyncStore.LookupPhoto(ctx, albumID, photoID)
+	if err != nil {
+		log.Printf("lookup before marking failed failed album_id=%s photo_id=%s err=%v", albumID, photoID, err)
+	}
+	if ok && photo.Status == statusDeleted {
+		return
+	}
+	if err := a.asyncStore.MarkPhotoFailed(ctx, albumID, photoID, reason); err != nil {
 		log.Printf("mark failed failed album_id=%s photo_id=%s err=%v", albumID, photoID, err)
 	}
 }
