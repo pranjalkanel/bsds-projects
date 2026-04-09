@@ -9,10 +9,10 @@ locals {
     "awslogs-region"        = var.aws_region
     "awslogs-stream-prefix" = "ecs"
   }
+  database_url = "postgres://${var.db_username}:${urlencode(random_password.db.result)}@${aws_db_instance.postgres.endpoint}/${var.db_name}?sslmode=require"
   common_environment = [
     { name = "AWS_REGION", value = var.aws_region },
-    { name = "ALBUMS_TABLE", value = aws_dynamodb_table.albums.name },
-    { name = "PHOTOS_TABLE", value = aws_dynamodb_table.photos.name },
+    { name = "DATABASE_URL", value = local.database_url },
     { name = "PHOTOS_BUCKET", value = aws_s3_bucket.photos.bucket },
     { name = "PHOTO_QUEUE_URL", value = aws_sqs_queue.photo_processing.url },
     { name = "PRESIGN_TTL_SECONDS", value = tostring(var.presign_ttl_seconds) },
@@ -36,6 +36,67 @@ data "aws_iam_role" "lab_role" {
   name = var.lab_role_name
 }
 
+data "aws_route_tables" "default" {
+  vpc_id = data.aws_vpc.default.id
+}
+
+resource "aws_vpc_endpoint" "s3" {
+  vpc_id            = data.aws_vpc.default.id
+  service_name      = "com.amazonaws.${var.aws_region}.s3"
+  vpc_endpoint_type = "Gateway"
+  route_table_ids   = data.aws_route_tables.default.ids
+}
+
+resource "aws_db_subnet_group" "postgres" {
+  name       = "${local.resource_name}-db-subnet"
+  subnet_ids = data.aws_subnets.default.ids
+}
+
+resource "aws_security_group" "rds" {
+  name        = "${local.resource_name}-rds-sg"
+  description = "Allow ECS tasks to reach PostgreSQL"
+  vpc_id      = data.aws_vpc.default.id
+
+  ingress {
+    from_port       = 5432
+    to_port         = 5432
+    protocol        = "tcp"
+    security_groups = [aws_security_group.ecs.id]
+    description     = "Allow ECS to reach PostgreSQL"
+  }
+
+  egress {
+    from_port   = 0
+    to_port     = 0
+    protocol    = "-1"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+}
+
+resource "random_password" "db" {
+  length           = 24
+  special          = true
+  override_special = "!#$%^&*()-_=+[]{}|;:,.<>?"
+}
+
+resource "aws_db_instance" "postgres" {
+  identifier              = "${local.resource_name}-db"
+  engine                  = "postgres"
+  engine_version          = "16"
+  instance_class          = var.db_instance_class
+  allocated_storage       = var.db_allocated_storage
+  storage_type            = "gp3"
+  db_name                 = var.db_name
+  username                = var.db_username
+  password                = random_password.db.result
+  db_subnet_group_name    = aws_db_subnet_group.postgres.name
+  vpc_security_group_ids  = [aws_security_group.rds.id]
+  publicly_accessible     = false
+  skip_final_snapshot     = true
+  backup_retention_period = 0
+  multi_az                = false
+}
+
 resource "aws_ecr_repository" "app" {
   name                 = var.ecr_repository_name
   image_tag_mutability = "MUTABLE"
@@ -57,34 +118,6 @@ resource "docker_registry_image" "app" {
 resource "aws_cloudwatch_log_group" "app" {
   name              = "/ecs/${local.resource_name}"
   retention_in_days = var.log_retention_days
-}
-
-resource "aws_dynamodb_table" "albums" {
-  name         = var.albums_table_name
-  billing_mode = "PAY_PER_REQUEST"
-  hash_key     = "album_id"
-
-  attribute {
-    name = "album_id"
-    type = "S"
-  }
-}
-
-resource "aws_dynamodb_table" "photos" {
-  name         = var.photos_table_name
-  billing_mode = "PAY_PER_REQUEST"
-  hash_key     = "album_id"
-  range_key    = "photo_id"
-
-  attribute {
-    name = "album_id"
-    type = "S"
-  }
-
-  attribute {
-    name = "photo_id"
-    type = "S"
-  }
 }
 
 resource "aws_s3_bucket" "photos" {
@@ -285,8 +318,8 @@ resource "aws_ecs_task_definition" "worker" {
   family                   = "${local.resource_name}-worker"
   network_mode             = "awsvpc"
   requires_compatibilities = ["FARGATE"]
-  cpu                      = var.ecs_cpu
-  memory                   = var.ecs_memory
+  cpu                      = "256"
+  memory                   = "512"
   execution_role_arn       = data.aws_iam_role.lab_role.arn
   task_role_arn            = data.aws_iam_role.lab_role.arn
 

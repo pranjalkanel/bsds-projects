@@ -25,12 +25,12 @@ output "worker_service_name" {
   value = aws_ecs_service.worker.name
 }
 
-output "albums_table_name" {
-  value = aws_dynamodb_table.albums.name
+output "database_endpoint" {
+  value = aws_db_instance.postgres.endpoint
 }
 
-output "photos_table_name" {
-  value = aws_dynamodb_table.photos.name
+output "database_name" {
+  value = aws_db_instance.postgres.db_name
 }
 
 output "photo_bucket_name" {

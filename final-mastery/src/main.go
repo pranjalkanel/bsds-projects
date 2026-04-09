@@ -8,11 +8,12 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/config"
-	"github.com/aws/aws-sdk-go-v2/service/dynamodb"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/aws/aws-sdk-go-v2/service/sqs"
 	"github.com/gin-gonic/gin"
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 func main() {
@@ -24,7 +25,23 @@ func main() {
 		log.Fatal(err)
 	}
 
-	awsCfg, err := config.LoadDefaultConfig(context.Background(), config.WithRegion(cfg.Region))
+	ctx := context.Background()
+
+	pool, err := pgxpool.New(ctx, cfg.DatabaseURL)
+	if err != nil {
+		log.Fatalf("failed to connect to database: %v", err)
+	}
+	defer pool.Close()
+
+	store := NewPostgresStore(pool)
+	if err := store.RunMigrations(ctx); err != nil {
+		log.Fatalf("failed to run migrations: %v", err)
+	}
+
+	awsCfg, err := config.LoadDefaultConfig(ctx,
+		config.WithRegion(cfg.Region),
+		config.WithRetryMode(aws.RetryModeAdaptive),
+	)
 	if err != nil {
 		log.Fatalf("failed to load AWS config: %v", err)
 	}
@@ -42,9 +59,6 @@ func main() {
 		},
 	}
 
-	ddbClient := dynamodb.NewFromConfig(awsCfg, func(o *dynamodb.Options) {
-		o.HTTPClient = httpClient
-	})
 	s3Client := s3.NewFromConfig(awsCfg, func(o *s3.Options) {
 		o.HTTPClient = httpClient
 	})
@@ -52,7 +66,6 @@ func main() {
 		o.HTTPClient = httpClient
 	})
 
-	store := NewDynamoStore(ddbClient, cfg.AlbumsTable, cfg.PhotosTable)
 	storage := NewS3PhotoStorage(s3Client, cfg.PhotosBucket, cfg.PresignTTL)
 	queue := NewSQSPhotoQueue(sqsClient, cfg.PhotoQueueURL)
 
@@ -60,20 +73,13 @@ func main() {
 	case "worker":
 		log.Printf("album-store worker starting queue_url=%s batch_size=%d wait_seconds=%d", cfg.PhotoQueueURL, cfg.WorkerBatchSize, cfg.WorkerWaitSeconds)
 		worker := NewWorker(store, storage, queue, cfg.WorkerBatchSize, cfg.WorkerWaitSeconds)
-		if err := worker.Run(context.Background()); err != nil && !errors.Is(err, context.Canceled) {
+		if err := worker.Run(ctx); err != nil && !errors.Is(err, context.Canceled) {
 			log.Fatalf("worker stopped: %v", err)
 		}
 	default:
 		app := NewApp(store, storage, queue)
 		addr := ":" + cfg.Port
-		log.Printf(
-			"album-store api starting addr=%s albums_table=%s photos_table=%s bucket=%s queue_url=%s",
-			addr,
-			cfg.AlbumsTable,
-			cfg.PhotosTable,
-			cfg.PhotosBucket,
-			cfg.PhotoQueueURL,
-		)
+		log.Printf("album-store api starting addr=%s bucket=%s queue_url=%s", addr, cfg.PhotosBucket, cfg.PhotoQueueURL)
 		if err := app.Router().Run(addr); err != nil {
 			log.Fatalf("server failed: %v", err)
 		}

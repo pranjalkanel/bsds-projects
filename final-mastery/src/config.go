@@ -21,8 +21,7 @@ func loadRuntimeConfig() RuntimeConfig {
 		Mode:              strings.ToLower(getenv("MODE", defaultMode)),
 		Region:            getenv("AWS_REGION", getenv("AWS_DEFAULT_REGION", defaultRegion)),
 		Port:              strings.TrimPrefix(getenv("PORT", defaultPort), ":"),
-		AlbumsTable:       os.Getenv("ALBUMS_TABLE"),
-		PhotosTable:       os.Getenv("PHOTOS_TABLE"),
+		DatabaseURL:       os.Getenv("DATABASE_URL"),
 		PhotosBucket:      os.Getenv("PHOTOS_BUCKET"),
 		PhotoQueueURL:     os.Getenv("PHOTO_QUEUE_URL"),
 		PresignTTL:        time.Duration(getenvInt("PRESIGN_TTL_SECONDS", defaultPresignTTLSeconds)) * time.Second,
@@ -33,11 +32,8 @@ func loadRuntimeConfig() RuntimeConfig {
 
 func (c RuntimeConfig) validate() error {
 	missing := make([]string, 0, 4)
-	if c.AlbumsTable == "" {
-		missing = append(missing, "ALBUMS_TABLE")
-	}
-	if c.PhotosTable == "" {
-		missing = append(missing, "PHOTOS_TABLE")
+	if c.DatabaseURL == "" {
+		missing = append(missing, "DATABASE_URL")
 	}
 	if c.PhotosBucket == "" {
 		missing = append(missing, "PHOTOS_BUCKET")

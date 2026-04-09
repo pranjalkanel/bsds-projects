@@ -35,13 +35,13 @@ variable "ecs_memory" {
 
 variable "api_min_tasks" {
   type        = number
-  default     = 6
+  default     = 3
   description = "Minimum and initial API ECS task count."
 }
 
 variable "api_max_tasks" {
   type        = number
-  default     = 8
+  default     = 5
   description = "Maximum API ECS task count."
 }
 
@@ -53,7 +53,7 @@ variable "api_target_cpu_percent" {
 
 variable "worker_min_tasks" {
   type        = number
-  default     = 3
+  default     = 1
   description = "Minimum and initial worker ECS task count."
 }
 
@@ -95,17 +95,30 @@ variable "lab_role_name" {
   description = "Pre-existing Learner Lab IAM role used for ECS execution and task permissions."
 }
 
-variable "albums_table_name" {
+variable "db_instance_class" {
   type        = string
-  default     = "final-mastery-albums"
-  description = "DynamoDB table name for album metadata."
+  default     = "db.t3.micro"
+  description = "RDS instance class for PostgreSQL."
 }
 
-variable "photos_table_name" {
-  type        = string
-  default     = "final-mastery-photos"
-  description = "DynamoDB table name for photo metadata and per-album counters."
+variable "db_allocated_storage" {
+  type        = number
+  default     = 20
+  description = "Allocated storage in GB for the RDS instance."
 }
+
+variable "db_name" {
+  type        = string
+  default     = "albumstore"
+  description = "PostgreSQL database name."
+}
+
+variable "db_username" {
+  type        = string
+  default     = "albumstore"
+  description = "Master username for the RDS instance."
+}
+
 
 variable "photo_bucket_name" {
   type        = string

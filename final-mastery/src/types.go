@@ -7,7 +7,6 @@ const (
 	statusCompleted  = "completed"
 	statusFailed     = "failed"
 	statusDeleted    = "deleted"
-	counterPhotoID   = "__counter__"
 )
 
 type Album struct {
@@ -53,8 +52,7 @@ type RuntimeConfig struct {
 	Mode              string
 	Region            string
 	Port              string
-	AlbumsTable       string
-	PhotosTable       string
+	DatabaseURL       string
 	PhotosBucket      string
 	PhotoQueueURL     string
 	PresignTTL        time.Duration
