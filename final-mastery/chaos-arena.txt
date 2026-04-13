@@ -120,3 +120,14 @@ S11=15 (p95=18ms) S12=8 (p95=3549ms) S13=15 (p95=6ms) S14=15 (meta=10 upload_p95
 
 curl http://chaosarena-alb-938452724.us-west-2.elb.amazonaws.com/runs/20260409T104142Z_f0fbcd41-6ffe-4e37-8c88-cc99d15c595a
 curl http://chaosarena-alb-938452724.us-west-2.elb.amazonaws.com/runs/20260409T105445Z_b01017c6-0fd4-45e7-95c4-75856a69132b
+
+26th rodeo (direct s3.PutObject for small uploads, skip manager.Uploader)
+run_id=20260409T113112Z_be45d855-4a3d-45a1-9030-ee6272788cdb
+score=183
+S12=8 (p95=3754ms) -- PutDirect made S3 upload 28x faster (1552ms→54ms p50) but S12 unchanged
+Key finding: S12 p95 is dominated by ChaosArena poll interval (~3.5s), not our upload latency.
+Our async path completes in ~135ms. Remaining ~3600ms is poll delay we can't control.
+
+curl http://chaosarena-alb-938452724.us-west-2.elb.amazonaws.com/runs/20260409T113112Z_be45d855-4a3d-45a1-9030-ee6272788cdb
+
+Leaderboard: #3 (183). #1 has 190 (perfect 80 load). Gap is 7 pts likely from S12.
